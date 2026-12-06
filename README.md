@@ -1,8 +1,8 @@
 # Medic Arm
 
-A Barotrauma mod that adds a **Medic Arm**, an arm prosthetic for the Home & Harbor DLC. It is the medic's version of the DLC's Utility Arm. It looks like the DLC's arm blade with a pale green tint, and it switches between a bare hand, a **bone saw**, a **syringe gun** and a **medicine pouch**.
+A Barotrauma mod that adds a **Medic Arm**, an arm prosthetic for the Home & Harbor DLC. It is the medic's version of the DLC's Utility Arm. It looks like the DLC's arm blade with a pale green tint, and it switches between a bare hand, a **bone saw**, a **syringe gun** and a **medicine pouch**. The **Advanced Medic Arm**, made from a Medic Arm and an advanced syringe gun, has the advanced syringe gun instead of the regular one.
 
-**Not yet run in game.** Everything here comes from the XML, the Lua tests and reading the game's code. [TESTING.md](TESTING.md) is the in-game check list.
+**Tested in game once.** The first build was run in game and showed one fault: the bone saw floated past the end of the arm. This version fixes it. The new saw placement and the Advanced Medic Arm have not been run in game yet. Everything else here comes from the XML, the Lua tests and reading the game's code. [TESTING.md](TESTING.md) is the in-game check list.
 
 ## Requirements
 
@@ -24,7 +24,7 @@ You switch modes with the arm's mode keys, as with the DLC arms: the previous an
 | Mode | Tool |
 |---|---|
 | 0 | Bare hand |
-| 1 | **Bone saw**: comes out of the wrist and is held like the arm blade's extended blade. You can swing it as a melee tool, like a vanilla bone saw. With LuaCs you can also use it for [surgery](#surgery-with-the-arms-saw); without LuaCs, keep a vanilla bone saw for that. |
+| 1 | **Bone saw**: comes out of the wrist and is held like the arm blade's extended blade. Its handle sits back inside the forearm, with no gap at the wrist. On the right arm the forearm covers the handle; on the left arm the game draws a held item in front of the arm, so the handle shows over the forearm. You can swing it as a melee tool, like a vanilla bone saw. With LuaCs you can also use it for [surgery](#surgery-with-the-arms-saw); without LuaCs, keep a vanilla bone saw for that. |
 | 2 | **Syringe gun**: a small, one-handed regular syringe gun, held in the arm's hand. It needs the same skills as the vanilla one. |
 | 3 | **Medicine pouch**: the arm's hand holds a pouch with one slot for medicine. |
 
@@ -34,8 +34,21 @@ The three tools are part of the arm. You can't drop or sell them, and they disap
 
 - **Buy it** from the Descendants' medical merchant, at a base price of 700 marks (the store adjusts it), with at least 20 reputation with the Descendants. The merchant stocks at least two.
 - **Fabricate it** at a Descendant fabricator from 3 titanium-aluminium alloy, 2 plastic and 2 rubber. Anyone can make it, with no research. The recipe's base time is 20 seconds; the game divides it by the fabricator's speed and by a skill factor (`Fabricator.cs:861-889`). At **medical 50** the skill factor is 1, so a Descendant fabricator on a submarine (speed 1.2) takes about 17 seconds and one in an outpost (speed 5.0, `DescendantDevices.xml`) about 4 seconds. More skill makes it faster, up to twice as fast at medical 150. Below 50 it is much slower: about 4 times at medical 49 and 16 times at medical 0 (about 4.5 minutes on a submarine, about 1 minute in an outpost). Fabricator upgrades and talents speed it up further. The DLC's own arms are unlocked by research. Unlocking this arm the same way would mean adding a second unlock to a DLC technology, which might replace the DLC's own unlocks for that technology, and there is no way to check that without running the game.
-- Deconstructing the arm gives 2 titanium-aluminium alloy and 1 plastic. Empty the pouch and the syringe gun first: deconstructing or selling the arm leaves their contents loose on the floor.
+- Deconstructing the arm gives 2 titanium-aluminium alloy and 1 plastic. Empty the pouch and the syringe gun first. By the game's code, deconstructing or selling the arm destroys what they hold along with the arm: both remove the arm with `EntitySpawner.AddItemToRemoveQueue`, which removes everything inside it too (`EntitySpawner.cs:399-414`; deconstructing: `Deconstructor.cs:352-367`; selling: the shared `CargoManager.cs:539-545` lets the arm be sold with its tools inside, then the client `CargoManager.cs:183` and server `CargoManager.cs:58` remove it).
 - The arm never shows up as loot: that is on purpose (the DLC's utility arm can turn up in Descendant medical cabinets; the Medic Arm is bought or made).
+
+## Advanced Medic Arm
+
+The Medic Arm with the **advanced syringe gun** in mode 2 instead of the regular one. Everything else is the same: the bare hand, the bone saw (surgery included), the medicine pouch, how you wear it and switch modes. It is tinted pale blue, so you can tell it from the pale green Medic Arm in your inventory and on your arm.
+
+- **The advanced syringe gun** in the arm works like the vanilla one, one-handed: two syringe slots of up to 8 each, the built-in health scanner while it is out, and the same skills (weapons 30, medical 50).
+- **Make it** at a **medical fabricator** from one **Medic Arm** and one **Advanced Syringe Gun**. Base time 20 seconds, with the same skill factor as the Medic Arm (1 at medical 50, faster above, much slower below). No research is needed, but the advanced syringe gun is a doctor talent item, so you need one first: this recipe does not give you one.
+- **Both ingredients must be undamaged.** A recipe ingredient must be at full condition unless the recipe says otherwise (`ItemPrefab.cs:322-323`).
+- **Empty the ingredients first.** By the game's code (`Fabricator.cs:442-458`, `EntitySpawner.cs:399-414`): the Medic Arm's tools are destroyed with the arm, together with the medicine in its pouch and the syringes in its syringe gun. Syringes loaded in the Advanced Syringe Gun drop loose at the fabricator.
+- **A worn Medic Arm counts as an ingredient.** The fabricator also takes ingredients from your own inventory, prosthetic slots included (`Fabricator.cs:938-942`, `Inventory.cs:357`), so it may take the arm you are wearing. Put the arm you want to use in the fabricator's input slots, which it uses first (`Fabricator.cs:972-991`), or take your worn arm off first.
+- **Deconstructing** it (15 seconds) gives back one Medic Arm, with a fresh bone saw, regular syringe gun and pouch. The advanced syringe gun is not returned. Empty the pouch and the gun first, as for the Medic Arm.
+- **No store sells it.** You can sell it, at a base price of 1000 marks (the Medic Arm's 700 plus the advanced gun's 310, rounded down; the store adjusts it).
+- Like the Medic Arm, it never shows up as loot.
 
 ## Loading the syringe gun and the pouch
 
@@ -63,7 +76,6 @@ The saw stays in the arm's hand the whole time. Dragging the saw onto the limb s
 
 - **Automatic hand.** Utility Arm Plus has a Lua feature that puts the tool away when you pick something up. The Medic Arm's only Lua is the saw surgery. With a tool out, switch to the bare hand to pick up two-handed things, as with the DLC's own arms.
 - **A worn (damaged) Medic Arm.**
-- **The advanced syringe gun.** The arm uses the regular one.
 
 ## Compatibility
 
@@ -72,7 +84,7 @@ The saw stays in the arm's hand the whole time. Dragging the saw onto the limb s
 
 ## Development
 
-- `MedicArm/` is the mod package. `Items/medicarm.xml` holds the arm and its three tools, `Texts/English.xml` the names and descriptions, and `Lua/Autorun/init.lua` and `Lua/saw.lua` the saw surgery. The Lua files are not listed in `filelist.xml`; LuaCs runs `Lua/Autorun` by itself.
+- `MedicArm/` is the mod package. `Items/medicarm.xml` holds the two arms and their four tools, `Texts/English.xml` the names and descriptions, and `Lua/Autorun/init.lua` and `Lua/saw.lua` the saw surgery. The Lua files are not listed in `filelist.xml`; LuaCs runs `Lua/Autorun` by itself.
 - Lua tests: `lua tests/run_tests.lua` (Lua 5.2+) runs the real Lua against stub game globals.
 - Lint: `luacheck MedicArm/Lua tests/run_tests.lua` (config in `.luacheckrc`).
 - XML check: `python tests/check_xml.py` checks the mod against your install. If the game is not in `D:/Steam Library/steamapps/common/Barotrauma`, set `BAROTRAUMA_DIR` or pass `--game-dir`.

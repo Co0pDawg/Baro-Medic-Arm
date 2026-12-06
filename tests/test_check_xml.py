@@ -25,6 +25,28 @@ REMOVE = (
     "<Remove/></StatusEffect></ItemComponent>"
 )
 SPAWN = "medicarm_bonesaw,medicarm_syringegun,medicarm_pouch"
+ADV_SPAWN = "medicarm_bonesaw,medicarm_advancedsyringegun,medicarm_pouch"
+TINT = 'InventoryIconColor="185,225,195,255" SpriteColor="185,225,195,255"'
+ADV_TINT = 'InventoryIconColor="195,205,240,255" SpriteColor="195,205,240,255"'
+ARM_PRICE = (
+    '<Price baseprice="700"><Price storeidentifier="merchantmedicaldescendants"/>'
+    "</Price>"
+)
+ADV_PRICE = '<Price baseprice="1000" sold="false"/>'
+SKILL = '<RequiredSkill identifier="medical" level="50"/>'
+ARM_FAB = (
+    f'<Fabricate requiredtime="20">{SKILL}<RequiredItem identifier="plastic"/>'
+    "</Fabricate>"
+)
+ADV_FAB = (
+    f'<Fabricate suitablefabricators="medicalfabricator" requiredtime="20">{SKILL}'
+    '<RequiredItem identifier="medicarmprosthetic"/>'
+    '<RequiredItem identifier="advancedsyringegun"/></Fabricate>'
+)
+ARM_DECON = '<Deconstruct time="15"><Item identifier="plastic"/></Deconstruct>'
+ADV_DECON = (
+    '<Deconstruct time="15"><Item identifier="medicarmprosthetic"/></Deconstruct>'
+)
 
 
 def hand(side: str, mode: int, rect: str = "4,0,4,4") -> str:
@@ -54,22 +76,31 @@ def wearable(side: str, extra: str = "") -> str:
 
 
 ARM = (
-    '<Item identifier="medicarmprosthetic" tags="prosthetic">'
+    f'<Item identifier="medicarmprosthetic" tags="prosthetic" {TINT}>'
     f'<InventoryIcon texture="{TEX}" sheetelementsize="16,16" sheetindex="1,1"/>'
     f'<Sprite texture="{TEX}" sourcerect="0,0,16,16"/>'
-    '<Price baseprice="700">'
-    '<Price storeidentifier="merchantmedicaldescendants"/></Price>'
-    '<Fabricate><RequiredItem identifier="plastic"/></Fabricate>'
-    '<Deconstruct><Item identifier="plastic"/></Deconstruct>'
+    + ARM_PRICE
+    + ARM_FAB
+    + ARM_DECON
     + wearable("Left")
     + wearable("Right")
     + f'<ItemContainer capacity="3" SpawnWithIdOnce="true" spawnwithid="{SPAWN}"/>'
     f'<SwappableProsthetic><SwapSound file="{SOUND}"/></SwappableProsthetic></Item>'
 )
+# The Advanced Medic Arm: the arm with exactly the intended differences.
+ADV_ARM = (
+    ARM.replace('"medicarmprosthetic"', '"medicarmprosthetic_advanced"', 1)
+    .replace(TINT, ADV_TINT)
+    .replace(ARM_PRICE, ADV_PRICE)
+    .replace(ARM_FAB, ADV_FAB)
+    .replace(ARM_DECON, ADV_DECON)
+    .replace(SPAWN, ADV_SPAWN)
+)
 # The saw's holding values as in medicarm.xml: the blade's, and a grip at SAW_GRIP.
+SAW_HANDLES = 'handle1="-6.88,-0.83" handle2="-6.88,-0.83"'
 SAW_MELEE = (
     '<MeleeWeapon slots="RightHand,LeftHand" controlpose="false" aimpos="40,20" '
-    'handle1="-20.64,-2.98" handle2="-20.64,-2.98" holdangle="0" aimangle="20" '
+    f'{SAW_HANDLES} holdangle="0" aimangle="20" '
     'EquipRotationDegrees="-90" EquipRotationDuration="0.05"/>'
 )
 SAW_BODY = '<Body width="112" height="26" radius="0"/>'
@@ -84,6 +115,14 @@ GUN = (
     '<Body width="1" height="1" radius="0"/>'
     '<Holdable slots="RightHand,LeftHand"/>' + REMOVE + "</Item>"
 )
+ADV_GUN = (
+    '<Item identifier="medicarm_advancedsyringegun" variantof="advancedsyringegun" '
+    'scale="0.3"><ClearAll><PreferredContainer/><Price/><Upgrade/></ClearAll>'
+    '<Body width="1" height="1" radius="0"/>'
+    '<Holdable slots="RightHand,LeftHand" handle1="-3,-13.5" handle2="-3,-13.5"/>'
+    + REMOVE
+    + "</Item>"
+)
 POUCH = (
     '<Item identifier="medicarm_pouch" category="Medical">'
     f'<Sprite texture="{TEX}" sourcerect="0,0,1,1"/><Body width="1" height="1"/>'
@@ -91,7 +130,7 @@ POUCH = (
     '<ItemContainer capacity="1"><Containable items="chem,medical" '
     'excludeditems="tool,weapon"/></ItemContainer>' + REMOVE + "</Item>"
 )
-MOD_ITEMS = f"<Items>{ARM}{SAW}{GUN}{POUCH}</Items>"
+MOD_ITEMS = f"<Items>{ARM}{ADV_ARM}{SAW}{GUN}{ADV_GUN}{POUCH}</Items>"
 
 VANILLA_ITEMS = """<Items>
   <Item identifier="plastic"><Sprite texture="Content/v.png"/></Item>
@@ -119,7 +158,19 @@ VANILLA_ITEMS = """<Items>
     <ItemContainer capacity="1" maxstacksize="4"><Containable items="syringe"/>
     </ItemContainer>
   </Item>
-  <Item identifier="advancedsyringegun" variantof="syringegun"/>
+  <Item identifier="advancedsyringegun" variantof="syringegun">
+    <PreferredContainer primary="armcab"/>
+    <Price baseprice="310" sold="false"/>
+    <Sprite texture="Content/v.png" sourcerect="0,0,100,50" origin="0.5,0.5"/>
+    <Body width="90" height="74"/>
+    <RangedWeapon barrelpos="71,30"><RequiredItems items="syringe" type="Contained"/>
+      <RequiredSkill identifier="weapons" level="30"/>
+      <RequiredSkill identifier="medical" level="50"/>
+    </RangedWeapon>
+    <ItemContainer capacity="2" maxstacksize="8"><Containable items="syringe"/>
+    </ItemContainer>
+    <StatusHUD drawhudwhenequipped="true"/>
+  </Item>
   <Bandage identifier="antibleeding1"><Sprite texture="Content/v.png"/></Bandage>
   <Item identifier="divingknife" scale="0.5">
     <Sprite texture="Content/v.png" sourcerect="0,0,16,4"/>
@@ -470,8 +521,8 @@ class ArmTest(unittest.TestCase):
         """Each Wearable has exactly one sprite per mode 0..3 and nothing else."""
         missing = MOD_ITEMS.replace(hand("Right", 3), "")
         assert problems_for(missing) == [
-            "Items/items.xml: medicarmprosthetic: Wearable[1] has 0 sprites for "
-            "mode 3, want 1"
+            f"Items/items.xml: {arm}: Wearable[1] has 0 sprites for mode 3, want 1"
+            for arm in ("medicarmprosthetic", "medicarmprosthetic_advanced")
         ]
         twice = MOD_ITEMS.replace(hand("Left", 2), hand("Left", 2) * 2)
         assert has(problems_for(twice), "Wearable[0] has 2 sprites for mode 2")
@@ -685,17 +736,26 @@ class ToolPurposeTest(unittest.TestCase):
         assert has(problems_for(no_pop), "equiprotationdegrees is 90.0")
         blade = DLC_ITEMS.replace('aimangle="20"', 'aimangle="25"')
         assert has(problems_for(dlc_items=blade), "aimangle is 20.0, the arm blade's")
-        handles = 'handle1="-20.64,-2.98" handle2="-20.64,-2.98"'
-        grip = swap(SAW, handles, 'handle1="5,1" handle2="5,1"')
+        grip = swap(SAW, SAW_HANDLES, 'handle1="5,1" handle2="5,1"')
         assert has(problems_for(grip), "the hand grips sprite point (67.6, 11.8)")
-        apart = swap(SAW, 'handle2="-20.64,-2.98"', 'handle2="-20,-2.98"')
+        apart = swap(SAW, 'handle2="-6.88,-0.83"', 'handle2="-6,-0.83"')
         assert has(problems_for(apart), "want handle1, handle2 equal to it")
+
+    def test_old_grip_on_the_handle_bar_fails(self) -> None:
+        """The first build's grip on the handle's bar left the saw past the arm."""
+        old = swap(SAW, SAW_HANDLES, 'handle1="-20.64,-2.98" handle2="-20.64,-2.98"')
+        want = "the hand grips sprite point (8, 21), want (40.0, 16.0)"
+        assert has(problems_for(old), "medicarm_bonesaw", want)
+        assert not has(problems_for(), "the hand grips")
 
     def test_melee_handle_is_in_drawn_pixels(self) -> None:
         """A MeleeWeapon handle written in sprite pixels (unscaled) is wrong."""
-        handles = 'handle1="-20.64,-2.98" handle2="-20.64,-2.98"'
-        unscaled = swap(SAW, handles, 'handle1="-48,-6.92" handle2="-48,-6.92"')
+        unscaled = swap(SAW, SAW_HANDLES, 'handle1="-16,-1.92" handle2="-16,-1.92"')
         problems = problems_for(unscaled)
+        want = "the hand grips sprite point (18.8, 18.5), want (40.0, 16.0)"
+        assert has(problems, "medicarm_bonesaw", want), problems
+        far = swap(SAW, SAW_HANDLES, 'handle1="-48,-6.92" handle2="-48,-6.92"')
+        problems = problems_for(far)
         assert has(problems, "medicarm_bonesaw", "outside the 112x32 sprite"), problems
         assert has(problems, "the hand grips sprite point (-55.6, 30.2)"), problems
         # A plain Holdable's handle is scaled by the game, so it stays in sprite px.
@@ -824,6 +884,196 @@ class InstallTest(unittest.TestCase):
                 status = check_xml.main([str(mod), "--game-dir", str(game)])
         assert status == 2
         assert "no Home & Harbor Expansion under" in out.getvalue()
+
+
+class AdvancedGunTest(unittest.TestCase):
+    """Checks 6-8 for medicarm_advancedsyringegun, merged through two parents."""
+
+    def test_variant_of_the_advanced_gun(self) -> None:
+        """The advanced arm's gun is a variant of the advanced syringe gun."""
+        bad = swap(ADV_GUN, '"advancedsyringegun"', '"syringegun"')
+        want = "variantof is syringegun, want advancedsyringegun"
+        assert has(problems_for(bad), "medicarm_advancedsyringegun: ", want)
+
+    def test_keeps_the_two_slot_syringe_container(self) -> None:
+        """A container cut to one slot or smaller stacks is not the advanced gun's."""
+        for container in ('<ItemContainer capacity="1"/>',
+                          '<ItemContainer maxstacksize="4"/>'):
+            with self.subTest(container=container):
+                bad = swap(ADV_GUN, "</ClearAll>", "</ClearAll>" + container)
+                want = "no syringe ItemContainer with capacity 2 and maxstacksize 8"
+                assert has(problems_for(bad), "medicarm_advancedsyringegun", want)
+
+    def test_keeps_the_skill_requirements(self) -> None:
+        """A lowered skill requirement differs from the installed advanced gun's."""
+        weapon = (
+            '<RangedWeapon><RequiredItems items="syringe" type="Contained"/>'
+            '<RequiredSkill identifier="weapons" level="10"/></RangedWeapon>'
+        )
+        bad = swap(ADV_GUN, "</ClearAll>", "</ClearAll>" + weapon)
+        want = "RangedWeapon skill requirements are [[('weapons', '10'), ('medical'"
+        assert has(problems_for(bad), "medicarm_advancedsyringegun", want)
+
+    def test_keeps_the_ranged_weapon_and_status_hud(self) -> None:
+        """Clearing the RangedWeapon or the StatusHUD loses the advanced gun."""
+        gun = "medicarm_advancedsyringegun"
+        bad = swap(ADV_GUN, "<Upgrade/>", "<Upgrade/><RangedWeapon/>")
+        assert has(problems_for(bad), gun, "want one RangedWeapon")
+        bad = swap(ADV_GUN, "<Upgrade/>", "<Upgrade/><StatusHUD/>")
+        assert has(problems_for(bad), gun, "no StatusHUD")
+
+    def test_grip_inside_its_sprite_and_tool_rules(self) -> None:
+        """The grip must land on the 100x50 fixture sprite; tool rules apply too."""
+        bad = swap(ADV_GUN, 'handle1="-3,-13.5"', 'handle1="-300,-13.5"')
+        want = "outside the 100x50 sprite"
+        assert has(problems_for(bad), "medicarm_advancedsyringegun", want)
+        bad = swap(ADV_GUN, ' radius="0"', "")
+        assert has(problems_for(bad), "medicarm_advancedsyringegun", 'radius="40"')
+        bad = swap(ADV_GUN, "<PreferredContainer/>", "")
+        assert has(problems_for(bad), "medicarm_advancedsyringegun",
+                   "<PreferredContainer> survives")
+
+    def test_resolve_merges_a_variant_of_a_variant(self) -> None:
+        """The grandparent's elements reach the variant; cycles and gaps are caught."""
+        items = {
+            "a": ET.fromstring('<Item identifier="a"><X v="1"/><Y/></Item>'),
+            "b": ET.fromstring('<Item identifier="b" variantof="a"><X v="2"/></Item>'),
+            "c": ET.fromstring('<Item identifier="c" variantof="B"><Z/></Item>'),
+        }
+        result = check_xml.resolve_item("c", items)
+        assert result is not None
+        assert [(e.tag, e.get("v")) for e in result] == [
+            ("X", "2"), ("Y", None), ("Z", None)
+        ]
+        assert check_xml.resolve_item("nope", items) is None
+        items["a"].set("variantof", "c")
+        with self.assertRaises(check_xml.MergeError):
+            check_xml.resolve_item("c", items)
+        items["a"].set("variantof", "gone")
+        assert check_xml.resolve_item("c", items) is None
+
+
+class AdvancedArmTest(unittest.TestCase):
+    """Check 11: the advanced arm is the base arm plus its intended differences."""
+
+    def test_regular_gun_in_the_advanced_arm_fails(self) -> None:
+        """The advanced arm's mode 2 must be the advanced syringe gun."""
+        bad = swap(ADV_ARM, ADV_SPAWN, SPAWN)
+        want = f"medicarmprosthetic_advanced: spawnwithid is {SPAWN}, want {ADV_SPAWN}"
+        assert has(problems_for(bad), want)
+
+    def test_every_arm_check_runs_on_the_advanced_arm(self) -> None:
+        """An arm check broken only on the advanced arm is reported for it."""
+        bad = swap(ADV_ARM, hand("Left", 2), "")
+        want = "medicarmprosthetic_advanced: Wearable[0] has 0 sprites for mode 2"
+        assert has(problems_for(bad), want)
+
+    def test_tint_differs_from_the_base_arm(self) -> None:
+        """Both colours set, equal, and not the base arm's."""
+        for tint in (
+            TINT,
+            'InventoryIconColor="195,205,240,255"',
+            'InventoryIconColor="195,205,240,255" SpriteColor="1,2,3,255"',
+        ):
+            with self.subTest(tint=tint):
+                bad = swap(ADV_ARM, ADV_TINT, tint)
+                want = "InventoryIconColor, SpriteColor are"
+                assert has(problems_for(bad), "medicarmprosthetic_advanced: ", want)
+
+    def test_price_is_the_sum_rounded_down_and_never_sold(self) -> None:
+        """Base price 700 + 310 rounded down to 1000; sold="false"; no store entry."""
+        bad = swap(ADV_ARM, 'baseprice="1000"', 'baseprice="1010"')
+        want = "want one Price with baseprice 1000 (medicarmprosthetic 700 + "
+        assert has(problems_for(bad), want, "baseprice 1010")
+        base = swap(ARM, 'baseprice="700"', 'baseprice="800"')
+        assert has(problems_for(base), "want one Price with baseprice 1100")
+        store = ADV_PRICE.replace(
+            "/>", '><Price storeidentifier="merchantmedicaldescendants"/></Price>'
+        )
+        bad = swap(ADV_ARM, ADV_PRICE, store)
+        want = "has a store Price entry ['merchantmedicaldescendants']"
+        assert has(problems_for(bad), want)
+        bad = swap(ADV_ARM, ' sold="false"', ' CanBeBought="false"')
+        assert has(problems_for(bad), 'its Price needs sold="false"')
+
+    def test_recipe_at_a_medical_fabricator_from_arm_and_gun(self) -> None:
+        """Fabricator, ingredients and amounts are pinned; no requiresrecipe."""
+        bad = swap(ADV_ARM, '"medicalfabricator"', '"fabricator"')
+        want = "suitablefabricators is ['fabricator'], want ['medicalfabricator']"
+        assert has(problems_for(bad), want)
+        unlock = 'requiredtime="20" requiresrecipe="true">'
+        bad = swap(ADV_ARM, 'requiredtime="20">', unlock)
+        want = "medicarmprosthetic_advanced: requiresrecipe is true"
+        assert has(problems_for(bad), want)
+        for old, new in (
+            ('<RequiredItem identifier="advancedsyringegun"/>', ""),
+            ('<RequiredItem identifier="advancedsyringegun"/>',
+             '<RequiredItem identifier="advancedsyringegun" amount="2"/>'),
+            ('<RequiredItem identifier="advancedsyringegun"/>',
+             '<RequiredItem identifier="syringegun"/>'),
+        ):
+            with self.subTest(new=new):
+                bad = swap(ADV_ARM, old, new)
+                want = "medicarmprosthetic_advanced: Fabricate takes"
+                assert has(problems_for(bad), want)
+        bad = swap(ADV_ARM, ADV_FAB, ADV_FAB + ADV_FAB)
+        assert has(problems_for(bad), "want one Fabricate, found 2")
+
+    def test_ingredients_and_output_must_exist(self) -> None:
+        """The general reference check covers the advanced arm's recipe too."""
+        bad = swap(ADV_ARM, '"advancedsyringegun"', '"advancedsyringegun2"')
+        want = "medicarmprosthetic_advanced: <Fabricate> item advancedsyringegun2"
+        assert has(problems_for(bad), want)
+        problems = problems_for(MOD_ITEMS.replace(ARM, ""))
+        want = "<Deconstruct> item medicarmprosthetic does not exist"
+        assert has(problems, "medicarmprosthetic_advanced", want), problems
+
+    def test_deconstruct_gives_one_medic_arm(self) -> None:
+        """The advanced gun is not returned, and only one Medic Arm comes out."""
+        output = '<Item identifier="medicarmprosthetic"/>'
+        for new in (
+            output + '<Item identifier="advancedsyringegun"/>',
+            '<Item identifier="medicarmprosthetic" amount="2"/>',
+        ):
+            with self.subTest(new=new):
+                bad = swap(ADV_ARM, output, new)
+                want = "medicarmprosthetic_advanced: Deconstruct gives"
+                assert has(problems_for(bad), want)
+
+    def test_base_arm_changes_without_the_advanced_arm_drift(self) -> None:
+        """A change to the base arm alone, or to the advanced arm alone, is drift."""
+        want = "medicarmprosthetic_advanced drifted from medicarmprosthetic"
+        recipe = swap(ARM, 'level="50"', 'level="60"')
+        problems = problems_for(recipe)
+        skill = '/Fabricate[0]/RequiredSkill[0] @level: "50" vs "60"'
+        assert has(problems, want, skill)
+        time = swap(ARM, 'requiredtime="20"', 'requiredtime="25"')
+        assert has(problems_for(time), want, "@requiredtime")
+        look = swap(ARM, hand("Right", 0), hand("Right", 0, "4,4,4,4"))
+        assert has(problems_for(look), want, "/Wearable[1]/Sprite[1] @sourcerect")
+        spawn = '<PreferredContainer primary="medcab" spawnprobability="1"/>'
+        loot = swap(ADV_ARM, ADV_DECON, ADV_DECON + spawn)
+        assert has(problems_for(loot), want, "element <PreferredContainer>")
+        assert not has(problems_for(), "drifted")
+
+    def test_diff_elements_names_the_first_difference(self) -> None:
+        """Paths carry each tag's index; equal elements give None."""
+        a = ET.fromstring('<I><A/><A x="1"/></I>')
+        b = ET.fromstring('<I><A/><A x="2"/></I>')
+        assert check_xml.diff_elements(a, b) == 'I/A[1] @x: "1" vs "2"'
+        assert check_xml.diff_elements(a, copy.deepcopy(a)) is None
+        c = ET.fromstring("<I><A/></I>")
+        assert check_xml.diff_elements(a, c) == "I: 2 child elements vs 1"
+
+    def test_advanced_texts_are_required(self) -> None:
+        """Both new ids need a name and a description."""
+        for key in ("entityname.medicarmprosthetic_advanced",
+                    "entitydescription.medicarm_advancedsyringegun"):
+            with self.subTest(key=key):
+                text = MOD_TEXT.replace(f"<{key}>", f"<x{key}>").replace(
+                    f"</{key}>", f"</x{key}>"
+                )
+                assert has(problems_for(text=text), f"text key {key} missing")
 
 
 class MergeTest(unittest.TestCase):

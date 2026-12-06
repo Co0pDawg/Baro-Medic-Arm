@@ -14,25 +14,26 @@ Checks, against the real game and Home & Harbor DLC files:
    exists, the filelist registers at least one Item file, every Item file is in
    the mod folder and is checked, and the Item files are read the way the game's
    item loader reads them (root ``<Items>``, prefabs directly inside), so the
-   arm and its three tools must be defined there;
+   two arms and their four tools must be defined there;
 2. every texture and sound path resolves (``%ModDir%`` to the mod folder,
    ``%ModDir:<package name>%`` to that DLC's folder, ``Content/...`` to the game
    folder), every sourcerect, sheetindex and sheetelementsize parses, a
    sheetindex has a usable sheetelementsize, and the area the game draws (the
    sheet cell when there is a sheetindex, else the sourcerect) fits its PNG;
 3. no identifier is defined twice in the mod, none of the mod's items is an
-   ``<Override>``, and none of the four ids already exists in the game or DLC;
+   ``<Override>``, and none of the six ids already exists in the game or DLC;
 4. every ``spawnwithid`` id, ``variantof`` base, Fabricate/Deconstruct item and
    Price ``storeidentifier`` exists (items and stores: those in the Item files
    the installed Vanilla and DLC filelists register), and every recipe entry
    names an item (a RequiredItem by identifier or tag, a Deconstruct Item by
    identifier);
-5. the arm has exactly one ItemContainer whose ``spawnwithid`` is the three
+5. each arm has exactly one ItemContainer whose ``spawnwithid`` is its three
    tools in mode order and whose capacity equals that count, and two Wearables
    (left forearm, then right), each with the forearm sprite and exactly one
    sprite per mode 0..N, on that Wearable's own hand and conditional on the
    SwappableProsthetic;
-6. each tool, merged onto its parent the way the game merges variants, has the
+6. each tool, merged onto its parent the way the game merges variants (a
+   variant of a variant onto its parent's merged definition), has the
    ``OnNotContained`` Remove effect, exactly one Body (any radius zeroed),
    exactly one holdable-type component (Holdable, MeleeWeapon or Throwable)
    whose slots are exactly ``RightHand,LeftHand``, no other slots attribute, and
@@ -44,15 +45,26 @@ Checks, against the real game and Home & Harbor DLC files:
    that covers its sprite (a melee weapon hits only with its body), and is held
    like the installed arm blade's extended blade; the merged syringe gun keeps
    its RangedWeapon and a Containable that accepts ``syringe`` after its
-   exclusions; the pouch has one ItemContainer of capacity 1 that accepts a
-   medicine tag and refuses tools and weapons;
+   exclusions; the merged advanced syringe gun also keeps the two-slot syringe
+   container (capacity 2, stacks of 8), the parent's RangedWeapon skill
+   requirements and a StatusHUD; the pouch has one ItemContainer of capacity 1
+   that accepts a medicine tag and refuses tools and weapons;
 8. ``medicarm_bonesaw`` is a variant of ``bonesaw``, ``medicarm_syringegun`` of
-   ``syringegun`` (not the advanced one), and the pouch is no variant;
-9. all four ids have non-empty name and description texts;
+   ``syringegun`` (not the advanced one), ``medicarm_advancedsyringegun`` of
+   ``advancedsyringegun``, and the pouch is no variant;
+9. all six ids have non-empty name and description texts;
 10. installed XML files that cannot be read, and registered Item files that are
     missing, are named in the output; the run fails when one of them is a file
     these checks need (Vanilla.xml, a DLC filelist, either prosthetics XML,
-    tools.xml).
+    tools.xml);
+11. the Advanced Medic Arm equals the Medic Arm except for its identifier, its
+    tint (both colours set, equal, and not the base arm's), its Price (base
+    price = the two ingredients' base prices summed and rounded down to 100,
+    ``sold="false"``, no store entry), its Fabricate ingredients and fabricator
+    (one Medic Arm and one advanced syringe gun at a medical fabricator, no
+    ``requiresrecipe``), its Deconstruct output (one Medic Arm) and its tools
+    (the advanced syringe gun in mode 2): everything else is compared element
+    by element, so the two arms cannot drift apart.
 
 Prints one line per problem and exits with status 1 when there is any, or 2
 when the install is missing.
@@ -72,14 +84,35 @@ DEFAULT_GAME_DIR = "D:/Steam Library/steamapps/common/Barotrauma"
 DLC_NAME = "Home & Harbor Expansion"
 OWN_MOD_DIR = "%ModDir%/"
 ARM_ID = "medicarmprosthetic"
+ADV_ARM_ID = "medicarmprosthetic_advanced"
 SAW_ID = "medicarm_bonesaw"
 GUN_ID = "medicarm_syringegun"
+ADV_GUN_ID = "medicarm_advancedsyringegun"
 POUCH_ID = "medicarm_pouch"
 TOOLS = (SAW_ID, GUN_ID, POUCH_ID)
-MOD_IDS = (ARM_ID, *TOOLS)
-# The saw stays a bone saw for amputation; the advanced syringe gun is ruled out (it
-# is a doctor talent item).
-VARIANT_BASES = {SAW_ID: "bonesaw", GUN_ID: "syringegun"}
+ADV_TOOLS = (SAW_ID, ADV_GUN_ID, POUCH_ID)
+# Each arm and its tools in mode order.
+ARMS = {ARM_ID: TOOLS, ADV_ARM_ID: ADV_TOOLS}
+ALL_TOOLS = (SAW_ID, GUN_ID, ADV_GUN_ID, POUCH_ID)
+MOD_IDS = (ARM_ID, ADV_ARM_ID, *ALL_TOOLS)
+# The saw stays a bone saw for amputation. The Medic Arm's gun is the regular syringe
+# gun; only the Advanced Medic Arm, made from an advanced syringe gun (a doctor talent
+# item), carries the advanced one.
+ADV_PARENT = "advancedsyringegun"
+VARIANT_BASES = {SAW_ID: "bonesaw", GUN_ID: "syringegun", ADV_GUN_ID: ADV_PARENT}
+# The advanced syringe gun's ItemContainer (medic_talent_items.xml:277): two slots,
+# stacks of 8.
+ADV_GUN_CAPACITY = "2"
+ADV_GUN_STACK = "8"
+# The Advanced Medic Arm: made at a medical fabricator from one Medic Arm and one
+# advanced syringe gun, deconstructed into one Medic Arm; its base price is the two
+# ingredients' summed and rounded down to this step. Everything else equals the
+# Medic Arm (see check_advanced_arm).
+ADV_FABRICATOR = "medicalfabricator"
+ADV_INGREDIENTS = [(ARM_ID, 1), (ADV_PARENT, 1)]
+ADV_DECONSTRUCT = [(ARM_ID, 1)]
+PRICE_STEP = 100
+TINT_ATTRIBUTES = ("inventoryiconcolor", "spritecolor")
 WEARABLE_LIMBS = ("leftforearm", "rightforearm")
 # What each Wearable needs to go on as an arm prosthetic, as the DLC arms have it
 # (DLC Prosthetics.xml:331, 347): the limbs it replaces, and its side's prosthetic
@@ -123,12 +156,15 @@ HOLD_DEFAULTS = {
     "equiprotationduration": "0.15",
     "controlpose": "false",
 }
-# Where the hand grips the saw sprite (pixels from its top-left): the middle of the
-# ribbed grip bar at its left end (decoded sprite: the bar fills x 2-14, rows about
-# 11-29; the hole of the D-shaped handle is x 15-33). A handle is relative to its
-# item's own origin (the body centre), so the saw's cannot equal the blade's; the
-# grip point it gives is pinned instead (handle y is up).
-SAW_GRIP = (8.0, 21.0)
+# Where the hand holds the saw sprite (pixels from its top-left): just past the
+# D-shaped handle (decoded sprite: the handle fills x 0-33, rows 1-30; the blade
+# starts at x 34), at the handle's vertical middle. The item is held at the hand's
+# centre and the hand sprite is hidden in saw mode, so the whole handle then sits
+# inside the forearm and only the blade shows (a grip on the handle's bar, (8, 21),
+# left the saw a hand's length past the arm). A handle is relative to its item's own
+# origin (the body centre), so the saw's cannot equal the blade's; the grip point it
+# gives is pinned instead (handle y is up).
+SAW_GRIP = (40.0, 16.0)
 GRIP_TOLERANCE = 1.0
 # Components whose Update passes the raw handle to AnimController.HoldItem, so the
 # handle is in drawn pixels (sprite pixels times the item's scale): MeleeWeapon.Update
@@ -511,6 +547,77 @@ def _replace_element(element: ET.Element, replacement: ET.Element) -> None:
             element.remove(existing)
 
 
+def resolve_item(
+    identifier: str, items: dict[str, ET.Element], seen: tuple[str, ...] = ()
+) -> ET.Element | None:
+    """Return the item the game builds for ``identifier``, its variant chain merged.
+
+    The game merges a variant onto its parent's already merged definition, parents
+    first (PrefabCollection.cs:202-213, ItemPrefab.cs:1813-1815), so a variant of a
+    variant gets its grandparent's elements too.
+
+    Args:
+        identifier: The item to resolve (any case).
+        items: Item definitions by lower-case identifier.
+        seen: The variants already on this chain, to catch a cycle.
+
+    Returns:
+        The merged element (the definition itself when it is no variant), or None
+        when the item or a parent on its chain is missing.
+
+    Raises:
+        MergeError: The chain has a cycle, or a variant uses a merge feature this
+            checker does not reproduce.
+    """
+    key = identifier.lower()
+    item = items.get(key)
+    if item is None:
+        return None
+    parent = (attr(item, "variantof") or "").lower()
+    if not parent:
+        return item
+    if parent == key or parent in seen:
+        raise MergeError(f"variant cycle through {parent}")
+    base = resolve_item(parent, items, (*seen, key))
+    if base is None:
+        return None
+    return merge_variant(base, item)
+
+
+def diff_elements(a: ET.Element, b: ET.Element, here: str = "") -> str | None:
+    """Return where two elements first differ, or None when they are equal.
+
+    Tags, attribute names and values compare exactly; child elements compare in
+    order; text, tails and comments are ignored. (The sister mod Utility Arm Plus
+    uses the same comparison for its drift check.)
+
+    Args:
+        a: The first element (the mod's, in messages).
+        b: The second element (the reference).
+        here: The path of ``a`` so far, e.g. ``Item/Wearable[1]``.
+
+    Returns:
+        A message such as ``Item/Wearable[1]/Sprite[3] @sourcerect: "x" vs "y"``.
+    """
+    here = here or a.tag
+    if a.tag != b.tag:
+        return f"{here}: element <{a.tag}> vs <{b.tag}>"
+    for key in sorted(set(a.attrib) | set(b.attrib)):
+        if a.get(key) != b.get(key):
+            return f'{here} @{key}: "{a.get(key)}" vs "{b.get(key)}"'
+    a_kids, b_kids = list(a), list(b)
+    counts: dict[str, int] = {}
+    for a_kid, b_kid in zip(a_kids, b_kids):
+        number = counts.get(a_kid.tag, 0)
+        counts[a_kid.tag] = number + 1
+        found = diff_elements(a_kid, b_kid, f"{here}/{a_kid.tag}[{number}]")
+        if found is not None:
+            return found
+    if len(a_kids) != len(b_kids):
+        return f"{here}: {len(a_kids)} child elements vs {len(b_kids)}"
+    return None
+
+
 # Arm checks --------------------------------------------------------------------
 
 
@@ -533,12 +640,13 @@ def sprite_mode(sprite: ET.Element) -> int | None:
         return None
 
 
-def check_arm(arm: ET.Element, label: str) -> Iterator[str]:
+def check_arm(arm: ET.Element, label: str, tools: Sequence[str]) -> Iterator[str]:
     """Yield problems for check (5): one container, capacity, Wearables and modes.
 
     Args:
-        arm: The mod's arm item.
+        arm: One of the mod's arm items.
         label: How to name the arm in messages.
+        tools: The arm's tool ids in mode order.
     """
     containers = children(arm, "ItemContainer")
     if len(containers) != 1:
@@ -547,10 +655,10 @@ def check_arm(arm: ET.Element, label: str) -> Iterator[str]:
         yield f"{label}: expected exactly one ItemContainer, found {len(containers)}"
         return
     ids = split_list(attr(containers[0], "spawnwithid"))
-    if ids != list(TOOLS):
+    if ids != list(tools):
         # Mode N is the N-th contained tool (SwappableProsthetic.cs:32, 203-252).
         yield (
-            f"{label}: spawnwithid is {','.join(ids)}, want {','.join(TOOLS)} "
+            f"{label}: spawnwithid is {','.join(ids)}, want {','.join(tools)} "
             "(the three tools in mode order, each once)"
         )
     capacity = attr(containers[0], "capacity")
@@ -868,8 +976,9 @@ def check_saw_hold(saw: ET.Element, blade: ET.Element, label: str) -> Iterator[s
     if max(abs(grip[0] - SAW_GRIP[0]), abs(grip[1] - SAW_GRIP[1])) > GRIP_TOLERANCE:
         yield (
             f"{label}: the hand grips sprite point ({grip[0]:.3g}, {grip[1]:.3g}), "
-            f"want the middle of the grip {SAW_GRIP} (origin plus handle1 divided by "
-            "the item's scale, y up: a MeleeWeapon's handle is in drawn pixels)"
+            f"want {SAW_GRIP}, just past the D-shaped handle so the handle sits inside "
+            "the forearm (origin plus handle1 divided by the item's scale, y up: a "
+            "MeleeWeapon's handle is in drawn pixels)"
         )
 
 
@@ -911,6 +1020,49 @@ def check_gun(merged: ET.Element, label: str) -> Iterator[str]:
         )
 
 
+def required_skills(component: ET.Element) -> list[tuple[str, str]]:
+    """Return a component's (skill identifier, level) requirements, lower case."""
+    return [
+        ((attr(skill, "identifier") or "").lower(), attr(skill, "level") or "")
+        for skill in children(component, "RequiredSkill")
+    ]
+
+
+def check_advanced_gun(
+    merged: ET.Element, parent: ET.Element, label: str
+) -> Iterator[str]:
+    """Yield problems unless the merged advanced gun keeps what makes it advanced.
+
+    Args:
+        merged: ``medicarm_advancedsyringegun`` merged onto the resolved parent.
+        parent: The installed ``advancedsyringegun``, merged onto its own parent.
+        label: How to name the gun in messages.
+    """
+    yield from check_gun(merged, label)
+    slots = [
+        (attr(c, "capacity"), attr(c, "maxstacksize"))
+        for c in children(merged, "ItemContainer")
+        if SYRINGE_TAG in accepted(c)
+    ]
+    if (ADV_GUN_CAPACITY, ADV_GUN_STACK) not in slots:
+        yield (
+            f"{label}: no syringe ItemContainer with capacity {ADV_GUN_CAPACITY} and "
+            f"maxstacksize {ADV_GUN_STACK}, found (capacity, maxstacksize) {slots}"
+        )
+    mine = [required_skills(w) for w in children(merged, "RangedWeapon")]
+    theirs = [required_skills(w) for w in children(parent, "RangedWeapon")]
+    if mine != theirs:
+        yield (
+            f"{label}: RangedWeapon skill requirements are {mine}, the installed "
+            f"{ADV_PARENT}'s are {theirs}"
+        )
+    if not children(merged, "StatusHUD"):
+        yield (
+            f"{label}: no StatusHUD (the advanced gun's health scanner, "
+            "medic_talent_items.xml:282)"
+        )
+
+
 def check_pouch(merged: ET.Element, label: str) -> Iterator[str]:
     """Yield problems unless the pouch holds one stack of medicine and nothing else."""
     containers = children(merged, "ItemContainer")
@@ -942,6 +1094,144 @@ def check_pouch(merged: ET.Element, label: str) -> Iterator[str]:
 
 
 TOOL_CHECKS = {SAW_ID: check_saw, GUN_ID: check_gun, POUCH_ID: check_pouch}
+
+
+# Advanced arm ------------------------------------------------------------------
+
+
+def remove_attributes(element: ET.Element, *names: str) -> None:
+    """Delete the named attributes, compared case-insensitively, in place."""
+    lowered = {name.lower() for name in names}
+    for key in [k for k in element.attrib if k.lower() in lowered]:
+        del element.attrib[key]
+
+
+def strip_intended(arm: ET.Element) -> ET.Element:
+    """Return a copy of an arm without the parts the two arms are meant to differ in.
+
+    Removed: the identifier and tint attributes, every Price, the Fabricate's
+    fabricators and RequiredItems, the Deconstruct's Items and the ItemContainer's
+    ``spawnwithid``. check_advanced_arm pins each of those on its own.
+    """
+    out = copy.deepcopy(arm)
+    remove_attributes(out, "identifier", *TINT_ATTRIBUTES)
+    for child in list(out):
+        tag = child.tag.lower()
+        if tag == "price":
+            out.remove(child)
+        elif tag == "fabricate":
+            remove_attributes(child, "suitablefabricators")
+            for entry in children(child, "RequiredItem"):
+                child.remove(entry)
+        elif tag == "deconstruct":
+            for entry in children(child, "Item"):
+                child.remove(entry)
+        elif tag == "itemcontainer":
+            remove_attributes(child, "spawnwithid")
+    return out
+
+
+def base_price(item: ET.Element | None) -> int | None:
+    """Return an item's first Price ``baseprice``, or None when there is none."""
+    if item is None:
+        return None
+    for price in children(item, "Price"):
+        value = parse_float(attr(price, "baseprice"))
+        if value is not None:
+            return int(value)
+    return None
+
+
+def recipe_entries(
+    recipe: ET.Element, entry: str, amount_keys: Sequence[str]
+) -> list[tuple[str, int]]:
+    """Return (lower-case identifier or tag, amount) for each ``entry`` child.
+
+    Args:
+        recipe: A Fabricate or Deconstruct element.
+        entry: The child tag to read (RequiredItem or Item).
+        amount_keys: The amount attributes the game reads, first found wins:
+            ``count`` then ``amount`` for a RequiredItem (ItemPrefab.cs:326),
+            ``amount`` for a Deconstruct Item (ItemPrefab.cs:60). The default is 1;
+            an unreadable amount counts as 0.
+    """
+    out: list[tuple[str, int]] = []
+    for ref in children(recipe, entry):
+        name = (attr(ref, "identifier") or attr(ref, "tag") or "").lower()
+        value = next((v for v in (attr(ref, k) for k in amount_keys) if v), "1")
+        amount = parse_float(value)
+        out.append((name, int(amount) if amount is not None else 0))
+    return out
+
+
+def check_advanced_arm(
+    adv: ET.Element, base: ET.Element, gun: ET.Element | None, label: str
+) -> Iterator[str]:
+    """Yield problems for check (11): the advanced arm is the base arm plus its deltas.
+
+    Args:
+        adv: The mod's ``medicarmprosthetic_advanced``.
+        base: The mod's ``medicarmprosthetic``.
+        gun: The installed ``advancedsyringegun``, merged onto its parent, or None.
+        label: How to name the advanced arm in messages.
+    """
+    tint = [attr(adv, name) for name in TINT_ATTRIBUTES]
+    base_tint = [attr(base, name) for name in TINT_ATTRIBUTES]
+    if None in tint or tint[0] != tint[1] or tint[0] in base_tint:
+        yield (
+            f"{label}: InventoryIconColor, SpriteColor are {tint}; want both set, "
+            f"equal, and not the {ARM_ID}'s {base_tint}, so the two arms tell apart"
+        )
+    prices = children(adv, "Price")
+    mine, theirs, gun_price = base_price(adv), base_price(base), base_price(gun)
+    if theirs is None or gun_price is None:
+        yield f"{label}: cannot read the base prices of {ARM_ID} and {ADV_PARENT}"
+    else:
+        want = (theirs + gun_price) // PRICE_STEP * PRICE_STEP
+        if len(prices) != 1 or mine != want:
+            yield (
+                f"{label}: want one Price with baseprice {want} ({ARM_ID} {theirs} + "
+                f"{ADV_PARENT} {gun_price}, rounded down to {PRICE_STEP}), found "
+                f"{len(prices)} Price(s), baseprice {mine}"
+            )
+    stores = sorted(set(store_ids(adv)))
+    if stores or any(children(price, "Price") for price in prices):
+        yield f"{label}: has a store Price entry {stores}; no store may sell it"
+    if any((attr(price, "sold") or "").strip().lower() != "false" for price in prices):
+        # A Price's CanBeBought is never read (PriceInfo.cs:129-189 reads sold).
+        yield f'{label}: its Price needs sold="false"'
+    recipes = children(adv, "Fabricate")
+    if len(recipes) != 1:
+        yield f"{label}: want one Fabricate, found {len(recipes)}"
+    else:
+        fabricators = split_list(attr(recipes[0], "suitablefabricators"))
+        if fabricators != [ADV_FABRICATOR]:
+            yield (
+                f"{label}: suitablefabricators is {fabricators}, want "
+                f"[{ADV_FABRICATOR!r}]"
+            )
+        if is_true(attr(recipes[0], "requiresrecipe")):
+            yield (
+                f"{label}: requiresrecipe is true; the advanced syringe gun it takes "
+                "is the unlock"
+            )
+        found = recipe_entries(recipes[0], "RequiredItem", ("count", "amount"))
+        if found != ADV_INGREDIENTS:
+            yield f"{label}: Fabricate takes {found}, want {ADV_INGREDIENTS}"
+    outputs = [
+        recipe_entries(d, "Item", ("amount",)) for d in children(adv, "Deconstruct")
+    ]
+    if outputs != [ADV_DECONSTRUCT]:
+        yield (
+            f"{label}: Deconstruct gives {outputs}, want one Deconstruct giving "
+            f"{ADV_DECONSTRUCT} (the advanced gun is not returned)"
+        )
+    difference = diff_elements(strip_intended(adv), strip_intended(base))
+    if difference is not None:
+        yield (
+            f"{label} drifted from {ARM_ID} (the intended differences left out): "
+            f"{difference}"
+        )
 
 
 # Package -----------------------------------------------------------------------
@@ -1111,11 +1401,23 @@ def check_items(
                     "mod's texts"
                 )
 
-    if ARM_ID in defined:
-        source, arm = defined[ARM_ID]
-        yield from check_arm(arm, f"{source}: {ARM_ID}")
+    for arm_id, tools in ARMS.items():
+        if arm_id in defined:
+            source, arm = defined[arm_id]
+            yield from check_arm(arm, f"{source}: {arm_id}", tools)
 
-    for tool in TOOLS:
+    try:
+        advanced_gun = resolve_item(ADV_PARENT, index.items)
+    except MergeError as err:
+        yield f"cannot reproduce the installed {ADV_PARENT} merge: {err}"
+        advanced_gun = None
+    if ADV_ARM_ID in defined and ARM_ID in defined:
+        source, adv = defined[ADV_ARM_ID]
+        yield from check_advanced_arm(
+            adv, defined[ARM_ID][1], advanced_gun, f"{source}: {ADV_ARM_ID}"
+        )
+
+    for tool in ALL_TOOLS:
         if tool not in defined:
             continue
         source, item = defined[tool]
@@ -1127,11 +1429,11 @@ def check_items(
                 f"want {want or 'none (a plain item)'}"
             )
         if variant_of:
-            base = index.items.get(variant_of)
-            if base is None:
-                continue
             label = f"{source}: {tool} (merged onto {attr(item, 'variantof')})"
             try:
+                base = resolve_item(variant_of, index.items)
+                if base is None:
+                    continue
                 merged = merge_variant(base, item)
             except MergeError as err:
                 yield f"{label}: cannot reproduce the merge: {err}"
@@ -1139,7 +1441,13 @@ def check_items(
         else:
             label, merged = f"{source}: {tool}", item
         yield from check_tool(merged, label)
-        yield from TOOL_CHECKS[tool](merged, label)
+        if tool == ADV_GUN_ID:
+            if advanced_gun is None:
+                yield f"{label}: the installed game has no {ADV_PARENT} to compare with"
+            else:
+                yield from check_advanced_gun(merged, advanced_gun, label)
+        else:
+            yield from TOOL_CHECKS[tool](merged, label)
         if tool == SAW_ID:
             yield from check_against_blade(merged, index, label)
         yield from check_paths(merged, source, game_dir, mod_dir, index)

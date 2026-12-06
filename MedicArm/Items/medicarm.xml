@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Items>
+  <!--
+    Medic Arm. A new item (no override), built the way the Home & Harbor DLC builds utilityarmprosthetic
+    (DLC Content/Items/Prosthetics/Prosthetics.xml:311-368) and looking like armbladeprosthetic (:233-282):
+    the arm blade's item sprite, icon, forearm and hand sprites, tinted pale green so the two tell apart.
+    DLC files are referenced as %ModDir:Home &amp; Harbor Expansion%/... (inside this mod %ModDir% means this mod).
+    SpriteColor also tints the worn sprites (Limb.cs uses Item.GetSpriteColor() for wearables).
+    Modes: 0 bare hand, then one per spawnwithid id in order: 1 bone saw, 2 syringe gun, 3 medicine pouch.
+    No PreferredContainer has a spawnprobability, so the arm never spawns as loot.
+    No requiresrecipe: unlocking it through the DLC's research would need a second TechnologyRecipeUnlock for a
+    DLC technology, which could replace the DLC's own unlocks and cannot be checked offline. Anyone can make it: RequiredSkill only sets the speed (20 s at medical 50, slower below).
+  -->
+  <Item identifier="medicarmprosthetic" category="Equipment,Medical" tags="smallitem,prosthetic,multimodeprosthetic" scale="0.55" cargocontaineridentifier="metalcrate" impactsoundtag="impact_metal_light" InventoryIconColor="185,225,195,255" SpriteColor="185,225,195,255">
+    <PreferredContainer primary="medcab" secondary="medcontainer,engcab,outpostcrewcabinet" />
+    <InventoryIcon texture="%ModDir:Home &amp; Harbor Expansion%/Content/UI/InventoryIconAtlas.png" sheetelementsize="64,64" sheetindex="0,2"/>
+    <Sprite texture="%ModDir:Home &amp; Harbor Expansion%/Content/Items/Prosthetics/Prosthetics.png" sourcerect="121,1,22,72" depth="0.6"/>
+    <Body radius="8" height="60" density="15"/>
+    <Price baseprice="700" requiredfaction="descendants">
+      <Price storeidentifier="merchantmedicaldescendants" minavailable="2">
+        <Reputation faction="descendants" min="20"/>
+      </Price>
+    </Price>
+    <Fabricate suitablefabricators="descendantfabricator" requiredtime="20">
+      <RequiredSkill identifier="medical" level="50"/>
+      <RequiredItem identifier="titaniumaluminiumalloy" amount="3" />
+      <RequiredItem identifier="plastic" amount="2" />
+      <RequiredItem identifier="rubber" amount="2" />
+    </Fabricate>
+    <Deconstruct time="15">
+      <Item identifier="titaniumaluminiumalloy" amount="2" />
+      <Item identifier="plastic" />
+    </Deconstruct>
+    <Wearable limbtype="LeftForearm" prostheticslimbtypes="LeftForearm,LeftHand" slots="Any,LeftHandProsthetic" msg="ItemMsgPickUpSelect">
+      <Sprite name="Medic Arm Forearm" texture="%ModDir:Home &amp; Harbor Expansion%/Content/Items/Prosthetics/Prosthetics.png" sourcerect="121,1,20,48" limb="LeftForearm" hidelimb="true" inheritlimbdepth="true" inheritscale="true" ignorelimbscale="true" scale="1.1" hideotherwearables="true" hidewearablesoftype="Item" origin="0.52,0.60"/>
+      <!-- the arm blade's bare hand ("Armblade Hand Extended"), shown in mode 0 on both sides -->
+      <Sprite name="Medic Arm Hand" texture="%ModDir:Home &amp; Harbor Expansion%/Content/Items/Prosthetics/Prosthetics.png" sourcerect="124,49,19,24" limb="LeftHand" hidelimb="true" hideotherwearables="true" scale="0.6" origin="0.4,0.5" depthlimb="LeftForearm">
+        <Conditional mode="0" targetitemcomponent="SwappableProsthetic"/>
+      </Sprite>
+      <!-- just hides the hand; the held medicarm_bonesaw draws itself where the arm blade's blade sits -->
+      <Sprite name="Medic Arm Bone Saw" texture="%ModDir:Home &amp; Harbor Expansion%/Content/Items/Prosthetics/Prosthetics.png" sourcerect="0,0,1,1" limb="LeftHand" hidelimb="true" hideotherwearables="true">
+        <Conditional mode="1" targetitemcomponent="SwappableProsthetic"/>
+      </Sprite>
+      <!-- the hand stays visible (a copy of mode 0); the held medicarm_syringegun draws itself in it -->
+      <Sprite name="Medic Arm Syringe Gun" texture="%ModDir:Home &amp; Harbor Expansion%/Content/Items/Prosthetics/Prosthetics.png" sourcerect="124,49,19,24" limb="LeftHand" hidelimb="true" hideotherwearables="true" scale="0.6" origin="0.4,0.5" depthlimb="LeftForearm">
+        <Conditional mode="2" targetitemcomponent="SwappableProsthetic"/>
+      </Sprite>
+      <!-- the hand stays visible (a copy of mode 0) holding the invisible medicarm_pouch -->
+      <Sprite name="Medic Arm Pouch" texture="%ModDir:Home &amp; Harbor Expansion%/Content/Items/Prosthetics/Prosthetics.png" sourcerect="124,49,19,24" limb="LeftHand" hidelimb="true" hideotherwearables="true" scale="0.6" origin="0.4,0.5" depthlimb="LeftForearm">
+        <Conditional mode="3" targetitemcomponent="SwappableProsthetic"/>
+      </Sprite>
+      <Sound file="Content/Items/Jobgear/OTHER_prostheticsInstall.ogg" range="500" type="OnEquippedAsProsthetic" />
+    </Wearable>
+    <Wearable limbtype="RightForearm" prostheticslimbtypes="RightForearm,RightHand" slots="Any,RightHandProsthetic" msg="ItemMsgPickUpSelect">
+      <Sprite name="Medic Arm Forearm" texture="%ModDir:Home &amp; Harbor Expansion%/Content/Items/Prosthetics/Prosthetics.png" sourcerect="121,1,20,48" limb="RightForearm" hidelimb="true" inheritlimbdepth="true" inheritscale="true" ignorelimbscale="true" scale="1.1" hideotherwearables="true" hidewearablesoftype="Item" origin="0.52,0.60"/>
+      <Sprite name="Medic Arm Hand" texture="%ModDir:Home &amp; Harbor Expansion%/Content/Items/Prosthetics/Prosthetics.png" sourcerect="124,49,19,24" limb="RightHand" hidelimb="true" hideotherwearables="true" scale="0.6" origin="0.4,0.5" depthlimb="RightForearm">
+        <Conditional mode="0" targetitemcomponent="SwappableProsthetic"/>
+      </Sprite>
+      <Sprite name="Medic Arm Bone Saw" texture="%ModDir:Home &amp; Harbor Expansion%/Content/Items/Prosthetics/Prosthetics.png" sourcerect="0,0,1,1" limb="RightHand" hidelimb="true" hideotherwearables="true">
+        <Conditional mode="1" targetitemcomponent="SwappableProsthetic"/>
+      </Sprite>
+      <Sprite name="Medic Arm Syringe Gun" texture="%ModDir:Home &amp; Harbor Expansion%/Content/Items/Prosthetics/Prosthetics.png" sourcerect="124,49,19,24" limb="RightHand" hidelimb="true" hideotherwearables="true" scale="0.6" origin="0.4,0.5" depthlimb="RightForearm">
+        <Conditional mode="2" targetitemcomponent="SwappableProsthetic"/>
+      </Sprite>
+      <Sprite name="Medic Arm Pouch" texture="%ModDir:Home &amp; Harbor Expansion%/Content/Items/Prosthetics/Prosthetics.png" sourcerect="124,49,19,24" limb="RightHand" hidelimb="true" hideotherwearables="true" scale="0.6" origin="0.4,0.5" depthlimb="RightForearm">
+        <Conditional mode="3" targetitemcomponent="SwappableProsthetic"/>
+      </Sprite>
+      <Sound file="Content/Items/Jobgear/OTHER_prostheticsInstall.ogg" range="500" type="OnEquippedAsProsthetic" />
+    </Wearable>
+    <!-- The only ItemContainer: the arm treats every contained item as a switchable tool. -->
+    <ItemContainer capacity="3" maxstacksize="1" locked="true" drawinventory="false" showcontainedstateindicator="false" removecontaineditemsondeconstruct="true" SpawnWithIdOnce="true" spawnwithid="medicarm_bonesaw,medicarm_syringegun,medicarm_pouch" allowdraganddrop="false" allowswappingcontaineditems="false"/>
+    <SwappableProsthetic>
+      <SwapSound file="%ModDir:Home &amp; Harbor Expansion%/Content/Items/Prosthetics/OTHER_prostheticToolSwitch.ogg" range="500"/>
+    </SwappableProsthetic>
+  </Item>
+
+  <!--
+    Mode 1: the arm's bone saw. A variant of the vanilla bonesaw (Content/Items/Jobgear/prosthetics.xml:120), so it
+    keeps UseInHealthInterface, RequireAmputableLimb, RequireAimToUse and the MeleeWeapon with its OnTreatment
+    amputation effects (a variant element with attributes merges into the parent's and keeps its children).
+    Only the MeleeWeapon's slots change: the vanilla "RightHand,LeftHand,Any" loses Any.
+    Held like the arm blade's extended blade, armblade_blade (DLC Prosthetics.xml:283-300, merged onto divingknife):
+    the same aimpos, holdangle, aimangle and pop-out (EquipRotationDegrees/Duration), and controlpose="false" (the
+    blade has none; the vanilla saw's "true" would turn the body while aiming). The hand grips the middle of the
+    saw's ribbed grip bar at its left end, sprite point (8, 21) of 112x32, so the grip sits where the blade's base
+    (its hub, origin 0.1,0.6) does.
+    The Body is a box the size of the saw's blade, like the blade's own 100x20 for its 97x19 sprite: a melee weapon
+    hits only with its body and takes its range from the body (MeleeWeapon.cs:38, 140-144). A body is centred on
+    the sprite origin and cannot be offset, so the origin is the centre of that box, 0.5,0.44 (56, 14.1), and the
+    handles point back to the grip. A MeleeWeapon's handle is in drawn pixels: MeleeWeapon.Update passes it to
+    HoldItem without the item's scale (MeleeWeapon.cs:206-276; only Holdable.Update scales it, Holdable.cs:1721).
+    So handle1/handle2 = (grip - origin) x scale 0.43, y up: (-48, -6.92) x 0.43 = -20.64,-2.98. 112x26 covers
+    the saw from end to end and rows 1-27, teeth included. Body radius="0": the vanilla Body has radius="10".
+    scale 0.43 makes the 112 px saw about as long as the 97 px blade at the knife's scale 0.5 (about 48 px).
+    Tune in game (TESTING.md); tests/check_xml.py pins these against the installed arm blade.
+    The arm's saw is stuck in the hand, so the health interface ignores it; with LuaCs, Lua/saw.lua lets a
+    double-click on it apply it as a vanilla double-click would (README.md, "Surgery with the arm's saw").
+  -->
+  <Item identifier="medicarm_bonesaw" variantof="bonesaw" hideinmenus="true" scale="0.43">
+    <ClearAll>
+      <PreferredContainer/>
+      <Deconstruct/>
+      <Fabricate/>
+      <Price/>
+    </ClearAll>
+    <Sprite texture="Content/Items/Tools/tools.png" sourcerect="288,257,112,32" depth="0.55" origin="0.5,0.44"/>
+    <Body width="112" height="26" radius="0"/>
+    <MeleeWeapon slots="RightHand,LeftHand" controlpose="false" aimpos="40,20" handle1="-20.64,-2.98" handle2="-20.64,-2.98" holdangle="0" aimangle="20" EquipRotationDegrees="-90" EquipRotationDuration="0.05"/>
+    <ItemComponent>
+      <StatusEffect type="OnNotContained" targettype="This" delay="1">
+        <Remove />
+      </StatusEffect>
+    </ItemComponent>
+  </Item>
+
+  <!--
+    Mode 2: the arm's syringe gun. A variant of the regular syringegun (Content/Items/Tools/tools.xml:1045),
+    so it keeps its RangedWeapon (skill requirements, syringe RequiredItems) and its syringe ItemContainer.
+    One-handed: slots "RightHand,LeftHand" instead of "RightHand+LeftHand,Any"; both handles on the vanilla
+    primary grip (0,-7). scale 0.3 makes the 149 px gun about 45 px long, small enough for one hand.
+    Body radius="0": the vanilla Body has radius="40".
+  -->
+  <Item identifier="medicarm_syringegun" variantof="syringegun" hideinmenus="true" scale="0.3">
+    <ClearAll>
+      <PreferredContainer/>
+      <Deconstruct/>
+      <Fabricate/>
+      <Price/>
+      <Upgrade/>
+    </ClearAll>
+    <Body width="1" height="1" radius="0"/>
+    <Holdable slots="RightHand,LeftHand" aimpos="45,-10" handle1="0,-7" handle2="0,-7"/>
+    <ItemComponent>
+      <StatusEffect type="OnNotContained" targettype="This" delay="1">
+        <Remove />
+      </StatusEffect>
+    </ItemComponent>
+  </Item>
+
+  <!--
+    Mode 3: the arm's medicine pouch. Invisible in the hand (1x1 of the DLC atlas). One slot, default stack sizes.
+    Containable: "chem,medical", what the vanilla and DLC medic uniforms accept (medic_gear.xml:67,
+    DescendantMedicGear.xml:35), minus anything tagged tool or weapon (the vanilla bone saw is tagged medical,tool).
+    The slot is reached like a held welding tool's fuel slot: a held item's container shows next to the hand slot
+    when drawinventory is true and accepts drag and drop; hideitems only stops drawing the contents in the world.
+  -->
+  <Item identifier="medicarm_pouch" category="Medical" tags="smallitem" hideinmenus="true" scale="0.5">
+    <Sprite texture="%ModDir:Home &amp; Harbor Expansion%/Content/Items/Prosthetics/Prosthetics.png" sourcerect="0,0,1,1" depth="0.55"/>
+    <Body width="1" height="1"/>
+    <Holdable slots="RightHand,LeftHand" handle1="0,0" handle2="0,0"/>
+    <ItemContainer capacity="1" hideitems="true" drawinventory="true" allowdraganddrop="true">
+      <Containable items="chem,medical" excludeditems="tool,weapon"/>
+    </ItemContainer>
+    <ItemComponent>
+      <StatusEffect type="OnNotContained" targettype="This" delay="1">
+        <Remove />
+      </StatusEffect>
+    </ItemComponent>
+  </Item>
+</Items>

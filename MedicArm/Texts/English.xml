@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<infotexts language="English" nowhitespace="false" translatedname="English">
+  <entityname.medicarmprosthetic>Medic Arm Prosthetic</entityname.medicarmprosthetic>
+  <entitydescription.medicarmprosthetic>An arm prosthetic with a built in bone saw, syringe gun and medicine pouch.</entitydescription.medicarmprosthetic>
+  <entityname.medicarm_bonesaw>Medic Arm (Bone Saw)</entityname.medicarm_bonesaw>
+  <entitydescription.medicarm_bonesaw>The built-in bone saw of a medic arm prosthetic.</entitydescription.medicarm_bonesaw>
+  <entityname.medicarm_syringegun>Medic Arm (Syringe Gun)</entityname.medicarm_syringegun>
+  <entitydescription.medicarm_syringegun>The built-in syringe gun of a medic arm prosthetic. Load it with syringes.</entitydescription.medicarm_syringegun>
+  <entityname.medicarm_pouch>Medic Arm (Medicine Pouch)</entityname.medicarm_pouch>
+  <entitydescription.medicarm_pouch>The built-in medicine pouch of a medic arm prosthetic. Holds one stack of medicine.</entitydescription.medicarm_pouch>
+</infotexts>

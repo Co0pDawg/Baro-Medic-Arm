@@ -10,6 +10,21 @@
     No PreferredContainer has a spawnprobability, so the arm never spawns as loot.
     No requiresrecipe: unlocking it through the DLC's research would need a second TechnologyRecipeUnlock for a
     DLC technology, which could replace the DLC's own unlocks and cannot be checked offline. Anyone can make it: RequiredSkill only sets the speed (20 s at medical 50, slower below).
+    Arm light: one LightComponent in the Forearm sprite of each Wearable, as the diving suit carries its helmet light
+    (divinggear.xml:115-121). The Wearable creates it and moves it with that sprite's limb (Wearable.cs:484-495,
+    311-314), so only the worn side's light has a limb to shine from; a light directly under the Item would be dark
+    while worn (LightComponent.cs:445-451). The vanilla flashlight's beam (tools.xml, flashlight: directional,
+    lightcone.png, colour 0.5,0.5,0.5) at 480 of its 800 range, with no powerconsumption, so it needs no battery
+    (Powered.cs:184; LightComponent.cs:468). Off by default; the "Light" tick box shown while the arm is worn
+    switches IsOn on both lights (CustomInterface.cs:330-348; ContinuousSignal="false", or the tick box never writes
+    the property, :412-421; GetValueInterval keeps it in step, as the vanilla bomb's, explosives.xml:370).
+    canbeselected="false" keeps the arm from being selected, so the tick box takes no fire-mode keys from it
+    (client SwappableProsthetic.cs:78-86). InheritParentIsActive="false": otherwise the Wearable's activation at
+    every equip would switch the light on whatever the tick box says (ItemComponent.cs:96-112, Wearable.cs:310,
+    LightComponent.cs:301-306); so the choice survives a mode switch, taking the arm off and on and a save
+    (IsOn is saved, LightComponent.cs:104). In an inventory the light has no limb and the arm no enabled body,
+    so it is dark (LightComponent.cs:445-451); on the floor the arm's body is enabled, so the OnNotContained
+    effect (Item.cs:2758) switches the lights off there: dropping the arm resets the light to off.
   -->
   <Item identifier="medicarmprosthetic" category="Equipment,Medical" tags="smallitem,prosthetic,multimodeprosthetic" scale="0.55" cargocontaineridentifier="metalcrate" impactsoundtag="impact_metal_light" InventoryIconColor="185,225,195,255" SpriteColor="185,225,195,255">
     <PreferredContainer primary="medcab" secondary="medcontainer,engcab,outpostcrewcabinet" />
@@ -32,7 +47,12 @@
       <Item identifier="plastic" />
     </Deconstruct>
     <Wearable limbtype="LeftForearm" prostheticslimbtypes="LeftForearm,LeftHand" slots="Any,LeftHandProsthetic" msg="ItemMsgPickUpSelect">
-      <Sprite name="Medic Arm Forearm" texture="%ModDir:Home &amp; Harbor Expansion%/Content/Items/Prosthetics/Prosthetics.png" sourcerect="121,1,20,48" limb="LeftForearm" hidelimb="true" inheritlimbdepth="true" inheritscale="true" ignorelimbscale="true" scale="1.1" hideotherwearables="true" hidewearablesoftype="Item" origin="0.52,0.60"/>
+      <Sprite name="Medic Arm Forearm" texture="%ModDir:Home &amp; Harbor Expansion%/Content/Items/Prosthetics/Prosthetics.png" sourcerect="121,1,20,48" limb="LeftForearm" hidelimb="true" inheritlimbdepth="true" inheritscale="true" ignorelimbscale="true" scale="1.1" hideotherwearables="true" hidewearablesoftype="Item" origin="0.52,0.60">
+        <LightComponent range="480" lightcolor="0.5,0.5,0.5,1.0" directional="true" IsOn="false" InheritParentIsActive="false">
+          <LightTexture texture="Content/Lights/lightcone.png" origin="0.0, 0.5" size="1.0,1.0"/>
+          <StatusEffect type="OnNotContained" targettype="This" IsOn="false"/>
+        </LightComponent>
+      </Sprite>
       <!-- the arm blade's bare hand ("Armblade Hand Extended"), shown in mode 0 on both sides -->
       <Sprite name="Medic Arm Hand" texture="%ModDir:Home &amp; Harbor Expansion%/Content/Items/Prosthetics/Prosthetics.png" sourcerect="124,49,19,24" limb="LeftHand" hidelimb="true" hideotherwearables="true" scale="0.6" origin="0.4,0.5" depthlimb="LeftForearm">
         <Conditional mode="0" targetitemcomponent="SwappableProsthetic"/>
@@ -52,7 +72,12 @@
       <Sound file="Content/Items/Jobgear/OTHER_prostheticsInstall.ogg" range="500" type="OnEquippedAsProsthetic" />
     </Wearable>
     <Wearable limbtype="RightForearm" prostheticslimbtypes="RightForearm,RightHand" slots="Any,RightHandProsthetic" msg="ItemMsgPickUpSelect">
-      <Sprite name="Medic Arm Forearm" texture="%ModDir:Home &amp; Harbor Expansion%/Content/Items/Prosthetics/Prosthetics.png" sourcerect="121,1,20,48" limb="RightForearm" hidelimb="true" inheritlimbdepth="true" inheritscale="true" ignorelimbscale="true" scale="1.1" hideotherwearables="true" hidewearablesoftype="Item" origin="0.52,0.60"/>
+      <Sprite name="Medic Arm Forearm" texture="%ModDir:Home &amp; Harbor Expansion%/Content/Items/Prosthetics/Prosthetics.png" sourcerect="121,1,20,48" limb="RightForearm" hidelimb="true" inheritlimbdepth="true" inheritscale="true" ignorelimbscale="true" scale="1.1" hideotherwearables="true" hidewearablesoftype="Item" origin="0.52,0.60">
+        <LightComponent range="480" lightcolor="0.5,0.5,0.5,1.0" directional="true" IsOn="false" InheritParentIsActive="false">
+          <LightTexture texture="Content/Lights/lightcone.png" origin="0.0, 0.5" size="1.0,1.0"/>
+          <StatusEffect type="OnNotContained" targettype="This" IsOn="false"/>
+        </LightComponent>
+      </Sprite>
       <Sprite name="Medic Arm Hand" texture="%ModDir:Home &amp; Harbor Expansion%/Content/Items/Prosthetics/Prosthetics.png" sourcerect="124,49,19,24" limb="RightHand" hidelimb="true" hideotherwearables="true" scale="0.6" origin="0.4,0.5" depthlimb="RightForearm">
         <Conditional mode="0" targetitemcomponent="SwappableProsthetic"/>
       </Sprite>
@@ -69,6 +94,10 @@
     </Wearable>
     <!-- The only ItemContainer: the arm treats every contained item as a switchable tool. -->
     <ItemContainer capacity="3" maxstacksize="1" locked="true" drawinventory="false" showcontainedstateindicator="false" removecontaineditemsondeconstruct="true" SpawnWithIdOnce="true" spawnwithid="medicarm_bonesaw,medicarm_syringegun,medicarm_pouch" allowdraganddrop="false" allowswappingcontaineditems="false"/>
+    <CustomInterface canbeselected="false" drawhudwhenequipped="true" allowuioverlap="true">
+      <GuiFrame relativesize="0.16,0.15" anchor="CenterLeft" pivot="BottomLeft" relativeoffset="0.006,-0.05" style="ItemUI"/>
+      <TickBox text="medicarm.light" targetitemcomponent="LightComponent" propertyname="IsOn" ContinuousSignal="false" GetValueInterval="1"/>
+    </CustomInterface>
     <SwappableProsthetic>
       <SwapSound file="%ModDir:Home &amp; Harbor Expansion%/Content/Items/Prosthetics/OTHER_prostheticToolSwitch.ogg" range="500"/>
     </SwappableProsthetic>
@@ -106,7 +135,12 @@
       <Item identifier="medicarmprosthetic" />
     </Deconstruct>
     <Wearable limbtype="LeftForearm" prostheticslimbtypes="LeftForearm,LeftHand" slots="Any,LeftHandProsthetic" msg="ItemMsgPickUpSelect">
-      <Sprite name="Medic Arm Forearm" texture="%ModDir:Home &amp; Harbor Expansion%/Content/Items/Prosthetics/Prosthetics.png" sourcerect="121,1,20,48" limb="LeftForearm" hidelimb="true" inheritlimbdepth="true" inheritscale="true" ignorelimbscale="true" scale="1.1" hideotherwearables="true" hidewearablesoftype="Item" origin="0.52,0.60"/>
+      <Sprite name="Medic Arm Forearm" texture="%ModDir:Home &amp; Harbor Expansion%/Content/Items/Prosthetics/Prosthetics.png" sourcerect="121,1,20,48" limb="LeftForearm" hidelimb="true" inheritlimbdepth="true" inheritscale="true" ignorelimbscale="true" scale="1.1" hideotherwearables="true" hidewearablesoftype="Item" origin="0.52,0.60">
+        <LightComponent range="480" lightcolor="0.5,0.5,0.5,1.0" directional="true" IsOn="false" InheritParentIsActive="false">
+          <LightTexture texture="Content/Lights/lightcone.png" origin="0.0, 0.5" size="1.0,1.0"/>
+          <StatusEffect type="OnNotContained" targettype="This" IsOn="false"/>
+        </LightComponent>
+      </Sprite>
       <Sprite name="Medic Arm Hand" texture="%ModDir:Home &amp; Harbor Expansion%/Content/Items/Prosthetics/Prosthetics.png" sourcerect="124,49,19,24" limb="LeftHand" hidelimb="true" hideotherwearables="true" scale="0.6" origin="0.4,0.5" depthlimb="LeftForearm">
         <Conditional mode="0" targetitemcomponent="SwappableProsthetic"/>
       </Sprite>
@@ -122,7 +156,12 @@
       <Sound file="Content/Items/Jobgear/OTHER_prostheticsInstall.ogg" range="500" type="OnEquippedAsProsthetic" />
     </Wearable>
     <Wearable limbtype="RightForearm" prostheticslimbtypes="RightForearm,RightHand" slots="Any,RightHandProsthetic" msg="ItemMsgPickUpSelect">
-      <Sprite name="Medic Arm Forearm" texture="%ModDir:Home &amp; Harbor Expansion%/Content/Items/Prosthetics/Prosthetics.png" sourcerect="121,1,20,48" limb="RightForearm" hidelimb="true" inheritlimbdepth="true" inheritscale="true" ignorelimbscale="true" scale="1.1" hideotherwearables="true" hidewearablesoftype="Item" origin="0.52,0.60"/>
+      <Sprite name="Medic Arm Forearm" texture="%ModDir:Home &amp; Harbor Expansion%/Content/Items/Prosthetics/Prosthetics.png" sourcerect="121,1,20,48" limb="RightForearm" hidelimb="true" inheritlimbdepth="true" inheritscale="true" ignorelimbscale="true" scale="1.1" hideotherwearables="true" hidewearablesoftype="Item" origin="0.52,0.60">
+        <LightComponent range="480" lightcolor="0.5,0.5,0.5,1.0" directional="true" IsOn="false" InheritParentIsActive="false">
+          <LightTexture texture="Content/Lights/lightcone.png" origin="0.0, 0.5" size="1.0,1.0"/>
+          <StatusEffect type="OnNotContained" targettype="This" IsOn="false"/>
+        </LightComponent>
+      </Sprite>
       <Sprite name="Medic Arm Hand" texture="%ModDir:Home &amp; Harbor Expansion%/Content/Items/Prosthetics/Prosthetics.png" sourcerect="124,49,19,24" limb="RightHand" hidelimb="true" hideotherwearables="true" scale="0.6" origin="0.4,0.5" depthlimb="RightForearm">
         <Conditional mode="0" targetitemcomponent="SwappableProsthetic"/>
       </Sprite>
@@ -138,6 +177,10 @@
       <Sound file="Content/Items/Jobgear/OTHER_prostheticsInstall.ogg" range="500" type="OnEquippedAsProsthetic" />
     </Wearable>
     <ItemContainer capacity="3" maxstacksize="1" locked="true" drawinventory="false" showcontainedstateindicator="false" removecontaineditemsondeconstruct="true" SpawnWithIdOnce="true" spawnwithid="medicarm_bonesaw,medicarm_advancedsyringegun,medicarm_pouch" allowdraganddrop="false" allowswappingcontaineditems="false"/>
+    <CustomInterface canbeselected="false" drawhudwhenequipped="true" allowuioverlap="true">
+      <GuiFrame relativesize="0.16,0.15" anchor="CenterLeft" pivot="BottomLeft" relativeoffset="0.006,-0.05" style="ItemUI"/>
+      <TickBox text="medicarm.light" targetitemcomponent="LightComponent" propertyname="IsOn" ContinuousSignal="false" GetValueInterval="1"/>
+    </CustomInterface>
     <SwappableProsthetic>
       <SwapSound file="%ModDir:Home &amp; Harbor Expansion%/Content/Items/Prosthetics/OTHER_prostheticToolSwitch.ogg" range="500"/>
     </SwappableProsthetic>

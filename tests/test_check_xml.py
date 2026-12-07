@@ -49,6 +49,24 @@ ADV_DECON = (
 )
 
 
+# The arm light as in medicarm.xml: one per forearm sprite, no battery, off by default.
+LIGHT = (
+    '<LightComponent range="480" lightcolor="0.5,0.5,0.5,1.0" directional="true" '
+    'IsOn="false" InheritParentIsActive="false"><LightTexture texture="Content/v.png"/>'
+    '<StatusEffect type="OnNotContained" targettype="This" IsOn="false"/>'
+    "</LightComponent>"
+)
+TICK = (
+    '<TickBox text="medicarm.light" targetitemcomponent="LightComponent" '
+    'propertyname="IsOn" ContinuousSignal="false" GetValueInterval="1"/>'
+)
+INTERFACE = (
+    '<CustomInterface canbeselected="false" drawhudwhenequipped="true" '
+    f'allowuioverlap="true"><GuiFrame relativesize="0.16,0.15"/>{TICK}'
+    "</CustomInterface>"
+)
+
+
 def hand(side: str, mode: int, rect: str = "4,0,4,4") -> str:
     """Return a fixture hand sprite shown in one mode."""
     return (
@@ -65,7 +83,7 @@ def wearable(side: str, extra: str = "") -> str:
         f'prostheticslimbtypes="{side}Forearm,{side}Hand" '
         f'slots="Any,{side}HandProsthetic">'
         f'<Sprite name="Forearm" texture="{TEX}" sourcerect="0,0,8,8" '
-        f'limb="{side}Forearm"/>'
+        f'limb="{side}Forearm">{LIGHT}</Sprite>'
         + hand(side, 0)
         + hand(side, 1, "0,0,1,1")
         + hand(side, 2)
@@ -85,7 +103,8 @@ ARM = (
     + wearable("Left")
     + wearable("Right")
     + f'<ItemContainer capacity="3" SpawnWithIdOnce="true" spawnwithid="{SPAWN}"/>'
-    f'<SwappableProsthetic><SwapSound file="{SOUND}"/></SwappableProsthetic></Item>'
+    + INTERFACE
+    + f'<SwappableProsthetic><SwapSound file="{SOUND}"/></SwappableProsthetic></Item>'
 )
 # The Advanced Medic Arm: the arm with exactly the intended differences.
 ADV_ARM = (
@@ -172,6 +191,12 @@ VANILLA_ITEMS = """<Items>
     <StatusHUD drawhudwhenequipped="true"/>
   </Item>
   <Bandage identifier="antibleeding1"><Sprite texture="Content/v.png"/></Bandage>
+  <Item identifier="flashlight"><Sprite texture="Content/v.png"/>
+    <Holdable slots="Any,RightHand,LeftHand">
+      <LightComponent directional="true" range="800" powerconsumption="10"/>
+      <LightComponent directional="true" range="800" powerconsumption="10"/>
+    </Holdable>
+  </Item>
   <Item identifier="divingknife" scale="0.5">
     <Sprite texture="Content/v.png" sourcerect="0,0,16,4"/>
     <Body width="65" height="15"/>
@@ -216,6 +241,7 @@ MOD_TEXT = (
         f"<entitydescription.{i}>D</entitydescription.{i}>"
         for i in check_xml.MOD_IDS
     )
+    + "<medicarm.light>Light</medicarm.light>"
     + "</infotexts>"
 )
 
@@ -530,7 +556,7 @@ class ArmTest(unittest.TestCase):
         assert has(problems_for(extra), "Wearable[0] has 1 sprite(s) that are neither")
         no_forearm = MOD_ITEMS.replace(
             f'<Sprite name="Forearm" texture="{TEX}" sourcerect="0,0,8,8" '
-            'limb="LeftForearm"/>',
+            f'limb="LeftForearm">{LIGHT}</Sprite>',
             "",
         )
         assert has(problems_for(no_forearm), "Wearable[0] has 0 forearm sprites")
@@ -1074,6 +1100,123 @@ class AdvancedArmTest(unittest.TestCase):
                     f"</{key}>", f"</x{key}>"
                 )
                 assert has(problems_for(text=text), f"text key {key} missing")
+
+
+class LightTest(unittest.TestCase):
+    """Check 12: the arm light and its tick box."""
+
+    def test_one_light_in_each_forearm_sprite(self) -> None:
+        """Exactly one light per forearm sprite, and none anywhere else."""
+        two = swap(ARM, f"{LIGHT}</Sprite>", f"{LIGHT}{LIGHT}</Sprite>")
+        want = "medicarmprosthetic: Wearable[0] forearm sprite has 2 LightComponents"
+        assert has(problems_for(two), want)
+        none = MOD_ITEMS.replace(f"{LIGHT}</Sprite>", "</Sprite>")
+        problems = problems_for(none)
+        for arm in ("medicarmprosthetic", "medicarmprosthetic_advanced"):
+            for position in (0, 1):
+                where = f"{arm}: Wearable[{position}] forearm sprite"
+                assert has(problems, where, "has 0 LightComponents"), problems
+        loose = swap(ARM, INTERFACE, INTERFACE + LIGHT)
+        want = "medicarmprosthetic: 3 LightComponents, want one"
+        assert has(problems_for(loose), want)
+        lit = hand("Left", 0).replace("<Cond", LIGHT + "<Cond")
+        in_hand = swap(ARM, hand("Left", 0), lit)
+        assert has(problems_for(in_hand), "medicarmprosthetic: 3 LightComponents")
+
+    def test_light_needs_no_battery_and_starts_off(self) -> None:
+        """No powerconsumption, InheritParentIsActive false, not on by default."""
+        for old, new, want in (
+            ('range="480"', 'range="480" powerconsumption="10"', "powerconsumption"),
+            (' InheritParentIsActive="false"', "", 'InheritParentIsActive="false"'),
+            (
+                'InheritParentIsActive="false"', 'InheritParentIsActive="true"',
+                'InheritParentIsActive="false"',
+            ),
+            ('IsOn="false" Inherit', 'IsOn="true" Inherit', "on by default"),
+        ):
+            with self.subTest(new=new):
+                bad = swap(ARM, old, new)
+                assert has(problems_for(bad), "medicarmprosthetic: Wearable[", want)
+
+    def test_light_is_the_flashlights_beam(self) -> None:
+        """The flashlight's colour and a directional cone."""
+        for old, new, want in (
+            (
+                'lightcolor="0.5,0.5,0.5,1.0"', 'lightcolor="1,1,1,1"',
+                "lightcolor is '1,1,1,1'",
+            ),
+            ('lightcolor="0.5,0.5,0.5,1.0" ', "", "lightcolor is None"),
+            ('directional="true"', 'directional="false"', 'needs directional="true"'),
+            ('directional="true" ', "", 'needs directional="true"'),
+        ):
+            with self.subTest(new=new):
+                bad = swap(ARM, old, new)
+                assert has(problems_for(bad), "medicarmprosthetic: Wearable[", want)
+        old = 'lightcolor="0.5,0.5,0.5,1.0"'
+        same = MOD_ITEMS.replace(old, 'lightcolor="0.50,0.5,0.5,1"')
+        assert problems_for(same) == []
+
+    def test_light_switches_off_on_the_floor(self) -> None:
+        """The OnNotContained effect must set IsOn false on This."""
+        effect = '<StatusEffect type="OnNotContained" targettype="This" IsOn="false"/>'
+        for new in (
+            "",
+            effect.replace("OnNotContained", "OnContained"),
+            effect.replace('"This"', '"Character"'),
+            effect.replace('IsOn="false"', 'IsOn="true"'),
+        ):
+            with self.subTest(new=new):
+                bad = swap(ARM, effect, new)
+                assert has(problems_for(bad), "a dropped arm would keep shining")
+
+    def test_light_weaker_than_the_flashlight(self) -> None:
+        """At most 60% of the installed flashlight's range; the default range counts."""
+        weaker = MOD_ITEMS.replace('range="480"', 'range="479"')
+        assert problems_for(weaker) == []
+        bad = swap(ARM, 'range="480"', 'range="481"')
+        want = "the light's range is 481, more than 60% of the flashlight's 800"
+        assert has(problems_for(bad), want)
+        default = swap(ARM, 'range="480" ', "")
+        weak = VANILLA_ITEMS.replace('range="800"', 'range="150"')
+        want = "range is 100 (the default), more than 60% of the flashlight's 150"
+        assert has(problems_for(default, vanilla=weak), want)
+        gone = VANILLA_ITEMS.replace('identifier="flashlight"', 'identifier="torch"')
+        want = "the installed game has no flashlight light to compare with"
+        assert has(problems_for(vanilla=gone), want)
+
+    def test_one_interface_with_a_tick_box_bound_to_the_lights(self) -> None:
+        """One CustomInterface, not selectable, drawn while worn, one bound TickBox."""
+        assert has(problems_for(swap(ARM, INTERFACE, "")), "want one CustomInterface")
+        twice = swap(ARM, INTERFACE, INTERFACE * 2)
+        assert has(problems_for(twice), "want one CustomInterface (the light's tick")
+        for old, new, want in (
+            ('canbeselected="false"', 'canbeselected="true"', 'canbeselected="false"'),
+            ('canbeselected="false" ', "", 'canbeselected="false"'),
+            ('drawhudwhenequipped="true" ', "", 'drawhudwhenequipped="true"'),
+            ('propertyname="IsOn" ', "", "want one TickBox bound to IsOn"),
+            (TICK, TICK * 2, "want one TickBox bound to IsOn"),
+            ('"LightComponent" ', '"Powered" ', 'targetitemcomponent is "Powered"'),
+            ('ContinuousSignal="false" ', "", 'ContinuousSignal="false"'),
+            ('text="medicarm.light"', 'text="medicarm.lamp"', '"medicarm.lamp" is not'),
+            (TICK, TICK + '<Button text="x" keybind="NextFireMode"/>', "would take"),
+        ):
+            with self.subTest(new=new):
+                bad = swap(ARM, old, new)
+                assert has(problems_for(bad), "medicarmprosthetic: ", want)
+
+    def test_tick_box_label_is_in_the_texts(self) -> None:
+        """The label key must be defined by the mod's texts."""
+        text = MOD_TEXT.replace("<medicarm.light>Light</medicarm.light>", "")
+        problems = problems_for(text=text)
+        assert has(problems, 'the TickBox label "medicarm.light" is not in the mod')
+
+    def test_light_differences_between_the_arms_are_drift(self) -> None:
+        """The drift check covers the lights and the tick box too."""
+        want = "medicarmprosthetic_advanced drifted from medicarmprosthetic"
+        dimmer = swap(ARM, 'range="480"', 'range="400"')
+        assert has(problems_for(dimmer), want, "LightComponent[0] @range")
+        frame = swap(ADV_ARM, 'relativesize="0.16,0.15"', 'relativesize="0.2,0.2"')
+        assert has(problems_for(frame), want, "CustomInterface[0]/GuiFrame[0]")
 
 
 class MergeTest(unittest.TestCase):

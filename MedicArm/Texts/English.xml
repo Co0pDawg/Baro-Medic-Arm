@@ -12,4 +12,11 @@
   <entitydescription.medicarm_advancedsyringegun>The built-in advanced syringe gun of an advanced medic arm prosthetic. Holds two stacks of syringes and has an integrated health scanner.</entitydescription.medicarm_advancedsyringegun>
   <entityname.medicarm_pouch>Medic Arm (Medicine Pouch)</entityname.medicarm_pouch>
   <entitydescription.medicarm_pouch>The built-in medicine pouch of a medic arm prosthetic. Holds one stack of medicine.</entitydescription.medicarm_pouch>
+  <medicarm.light>Light</medicarm.light>
+  <armwheel.medicarmprosthetic.mode1>Bone Saw</armwheel.medicarmprosthetic.mode1>
+  <armwheel.medicarmprosthetic.mode2>Syringe Gun</armwheel.medicarmprosthetic.mode2>
+  <armwheel.medicarmprosthetic.mode3>Medicine Pouch</armwheel.medicarmprosthetic.mode3>
+  <armwheel.medicarmprosthetic_advanced.mode1>Bone Saw</armwheel.medicarmprosthetic_advanced.mode1>
+  <armwheel.medicarmprosthetic_advanced.mode2>Advanced Syringe Gun</armwheel.medicarmprosthetic_advanced.mode2>
+  <armwheel.medicarmprosthetic_advanced.mode3>Medicine Pouch</armwheel.medicarmprosthetic_advanced.mode3>
 </infotexts>

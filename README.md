@@ -1,13 +1,13 @@
 # Medic Arm
 
-A Barotrauma mod that adds a **Medic Arm**, an arm prosthetic for the Home & Harbor DLC. It is the medic's version of the DLC's Utility Arm. It looks like the DLC's arm blade with a pale green tint, and it switches between a bare hand, a **bone saw**, a **syringe gun** and a **medicine pouch**. The **Advanced Medic Arm**, made from a Medic Arm and an advanced syringe gun, has the advanced syringe gun instead of the regular one.
+A Barotrauma mod that adds a **Medic Arm**, an arm prosthetic for the Home & Harbor DLC. It is the medic's version of the DLC's Utility Arm. It looks like the DLC's arm blade with a pale green tint, and it switches between a bare hand, a **bone saw**, a **syringe gun** and a **medicine pouch**. The **Advanced Medic Arm**, made from a Medic Arm and an advanced syringe gun, has the advanced syringe gun instead of the regular one. Both arms have a battery-free [light](#arm-light), and with LuaCs a [tool wheel](#tool-wheel) lets you pick a mode directly.
 
-**Tested in game once.** The first build was run in game and showed one fault: the bone saw floated past the end of the arm. This version fixes it. The new saw placement and the Advanced Medic Arm have not been run in game yet. Everything else here comes from the XML, the Lua tests and reading the game's code. [TESTING.md](TESTING.md) is the in-game check list.
+**Tested in game once.** The first build was run in game and showed one fault: the bone saw floated past the end of the arm. This version fixes it. The new saw placement, the Advanced Medic Arm, the arm light and the tool wheel have not been run in game yet. Everything else here comes from the XML, the Lua tests and reading the game's code. [TESTING.md](TESTING.md) is the in-game check list.
 
 ## Requirements
 
 - Barotrauma **1.15.34.1** with the **Home & Harbor** DLC. The mod uses the DLC's arm art and needs the DLC to load.
-- Optional: **Lua For Barotrauma (LuaCs)**, Workshop id 2559634234, Lua only ("Enable CSharp" can stay off). It is needed only for [surgery with the arm's saw](#surgery-with-the-arms-saw). Without it everything else works, and surgery needs a normal bone saw.
+- Optional: **Lua For Barotrauma (LuaCs)**, Workshop id 2559634234, Lua only ("Enable CSharp" can stay off). It is needed only for [surgery with the arm's saw](#surgery-with-the-arms-saw) and the [tool wheel](#tool-wheel). Without it everything else works: surgery needs a normal bone saw, and the mode keys cycle as usual.
 
 ## Install
 
@@ -19,7 +19,7 @@ Like every prosthesis, the arm goes on only where that forearm and hand are miss
 
 ## Modes
 
-You switch modes with the arm's mode keys, as with the DLC arms: the previous and next fire mode keys, one key for each arm.
+You switch modes with the arm's mode keys, as with the DLC arms: the previous and next fire mode keys, one key for each arm. With LuaCs you can also hold the key to pick a mode from the [tool wheel](#tool-wheel).
 
 | Mode | Tool |
 |---|---|
@@ -29,6 +29,36 @@ You switch modes with the arm's mode keys, as with the DLC arms: the previous an
 | 3 | **Medicine pouch**: the arm's hand holds a pouch with one slot for medicine. |
 
 The three tools are part of the arm. You can't drop or sell them, and they disappear if they ever end up outside the arm.
+
+## Arm light
+
+Both arms have a light in the forearm that needs no battery.
+
+- **Switch it** with the **Light** tick box, a small panel at the left of the screen while you wear the arm (the same kind of panel a held sonar beacon shows). It starts off.
+- **Weaker than a flashlight**: the same cone of light as the vanilla flashlight, at 60% of its range (480 against 800), because it needs no battery and leaves your hand free. The diving suit's helmet light has a range of 200.
+
+| Light | Range | Power |
+|---|---|---|
+| Flashlight (held) | 800 | battery |
+| **Medic Arm light** | 480 | none |
+| Diving suit helmet light | 200 | none (the suit powers it) |
+
+- **It keeps its setting** when you switch modes, take the arm off and put it back on, and across a save. It is dark while the arm is not worn. **Dropping the arm on the floor switches it off**, so a dropped arm doesn't shine; switch it on again after you put the arm back on.
+- **Multiplayer**: the tick box is the game's own, so it needs no Lua, and everyone should see the light by the game's own tick-box sync (read from the game's code; not yet tried in game).
+- Wearing two Medic Arms shows two panels in the same place.
+
+## Tool wheel
+
+Needs LuaCs on your own game (see [Requirements](#requirements)). It works for every arm prosthetic with several modes, not just the Medic Arm: the DLC's utility arm and arm blade, and other mods' arms.
+
+- **Tap** the arm's mode key: the arm switches to the next mode, as without the wheel, but when you let go of the key instead of when you press it.
+- **Hold** the key for about a quarter of a second: a wheel opens around the mouse cursor with the bare hand at the top and the arm's tools clockwise, each with its icon and name. The current mode is shown in green. Move the cursor towards a tool and let go of the key to switch straight to it. Let go with the cursor back in the middle to change nothing.
+- In single player the wheel also has a **Light: on/off** sector for an arm with a light. In multiplayer use the tick box.
+- Each key drives its own arm: the left-arm key the left arm's wheel, the right-arm key the right arm's.
+- The wheel stays out of the way while the game is paused, a menu, the console, the tab menu, an event dialog or the chat is open, the health window is open, or your character is stunned, unconscious or has locked hands: the key then works as without the wheel.
+- If the mode key is bound to a mouse button, a tap still cycles, but there is no wheel: the game reports a mouse button only when it is released.
+- **Multiplayer**: the wheel asks the server to switch the same way the game does, so the server needs no Lua. This has not been run in game. When you host, your game is also a client of your own server, so the same applies. If the request call fails outright, the console shows `[ArmWheel] tool wheel off: <reason>` once and the keys cycle as usual. The game writes the request out later, outside the script: if instead the console shows red errors about the arm's event and taps do nothing, the wheel cannot notice. Report it; until it is fixed, playing without LuaCs gives back the normal mode keys.
+- **Console**: at load, `[ArmWheel] tool wheel on (v1): ...`. Other mods can ship the same wheel; only the newest copy runs.
 
 ## Getting one
 
@@ -84,7 +114,7 @@ The saw stays in the arm's hand the whole time. Dragging the saw onto the limb s
 
 ## Development
 
-- `MedicArm/` is the mod package. `Items/medicarm.xml` holds the two arms and their four tools, `Texts/English.xml` the names and descriptions, and `Lua/Autorun/init.lua` and `Lua/saw.lua` the saw surgery. The Lua files are not listed in `filelist.xml`; LuaCs runs `Lua/Autorun` by itself.
+- `MedicArm/` is the mod package. `Items/medicarm.xml` holds the two arms (with their lights and tick boxes) and their four tools, `Texts/English.xml` the names, descriptions and labels, `Lua/Autorun/init.lua` and `Lua/saw.lua` the saw surgery, and `Lua/armwheel.lua` the tool wheel. `armwheel.lua` is shared with other arm mods and must stay free of Medic Arm ids: its top comment is the contract they rely on (`ArmWheel.VERSION`, `ArmWheel.active`, `ArmWheel.request_mode`, and the `armwheel.<arm id>.mode<N>` text keys). The Lua files are not listed in `filelist.xml`; LuaCs runs `Lua/Autorun` by itself.
 - Lua tests: `lua tests/run_tests.lua` (Lua 5.2+) runs the real Lua against stub game globals.
 - Lint: `luacheck MedicArm/Lua tests/run_tests.lua` (config in `.luacheckrc`).
 - XML check: `python tests/check_xml.py` checks the mod against your install. If the game is not in `D:/Steam Library/steamapps/common/Barotrauma`, set `BAROTRAUMA_DIR` or pass `--game-dir`.
